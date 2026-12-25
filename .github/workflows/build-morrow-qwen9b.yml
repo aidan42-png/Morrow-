@@ -74,6 +74,7 @@ jobs:
           mkdir -p build/decoded/assets/web
           cp source/app.js build/decoded/assets/web/app.js
           cp source/index.html build/decoded/assets/web/index.html
+          node --check source/app.js
           grep -q 'qwen9BStatus' "$target/MainActivity\$Bridge.smali"
           grep -q 'Qwen9BEngine' "$target/MainActivity.smali"
           grep -q 'qwen9b-card' build/decoded/assets/web/index.html
