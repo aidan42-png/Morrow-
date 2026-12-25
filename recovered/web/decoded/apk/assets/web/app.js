@@ -14,7 +14,7 @@ const builtin = $('meta[name="morrow-api"]').content;
 const native = window.MorrowAndroid;
 const unified=Boolean(native?.cloudRequest);
 const qwenLabel='Qwen 3.5 4B Abliterated';
-const qwen9BLabel='Qwen 3.5 9B · On-device';
+const qwen9BLabel='Qwen 3.5 9B';
 let endpoint = read('endpoint', ''), access = '', checked = false, cloud = false, local = null, localName = '', installEvent;
 let tab = 'chat', model = read('model', native?'local':'auto'), modelBusy = false, active = null, attachment = null, draft = '', chatError = '', busyChat = false;
 let chats = read('chats', []);
@@ -132,7 +132,7 @@ function attachmentView(){
 function webBlock(){
  if(!navigator.onLine)return 'Offline: no access to current events.';
  if(model==='qwen'||model==='qwen9b')return lookupAvailable===false?'Qwen Live web isn’t configured on this gateway.':!endpoint&&!unified?'Live web is available in Open Cloud AI.':'';
- if(model==='local')return native?'Text only. Select Qwen 4B for offline photos.':'On-device chat can’t see new events. Select a cloud model.';
+ if(model==='local')return native?'Text only. Select Qwen 4B or 9B for offline photos.':'On-device chat can’t see new events. Select a cloud model.';
  if(native&&!endpoint&&!unified)return 'Live web is available in Open Cloud AI.';
  if(webAvailable===false)return 'Live web isn’t configured on this gateway.';
  return '';
@@ -234,7 +234,7 @@ function setupChat(){
   if(b.hasAttribute('data-live-idea')){
    if(native&&!endpoint&&!unified){openCloud();return;}
    if(model==='local'){model='auto';$('#model-choice').value=model;store('model',model);}
-   if(model!=='qwen'){liveWeb=true;store('web',true);}warmChat();syncWeb();
+   if(!['qwen','qwen9b'].includes(model)){liveWeb=true;store('web',true);}warmChat();syncWeb();
   }
   draft=b.dataset.prompt;$('#prompt').value=draft;$('#prompt').focus();
  };
