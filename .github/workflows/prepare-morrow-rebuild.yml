@@ -10,13 +10,18 @@ on:
       - .github/workflows/prepare-morrow-rebuild.yml
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   recover:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
       - name: Download production APK
         run: |
           set -euo pipefail
@@ -71,6 +76,23 @@ jobs:
             find decoded/recovered -type f -printf '%P %s bytes\n' | sort
           } > decoded/recovered/REBUILD-REPORT.md
           cat decoded/recovered/REBUILD-REPORT.md
+
+      - name: Publish readable recovery sources for inspection
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p recovered
+          cp decoded/recovered/REBUILD-REPORT.md recovered/
+          cp decoded/recovered/AndroidManifest.xml recovered/ 2>/dev/null || true
+          cp decoded/recovered/apktool.yml recovered/ 2>/dev/null || true
+          cp -r decoded/recovered/smali recovered/ 2>/dev/null || true
+          cp -r decoded/recovered/web recovered/ 2>/dev/null || true
+          git add recovered/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish recovered Morrow APK integration sources"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Upload recovered source and native runtime
         uses: actions/upload-artifact@v4
