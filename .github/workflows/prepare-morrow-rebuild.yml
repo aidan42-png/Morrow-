@@ -17,11 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-
       - name: Download production APK
         run: |
           set -euo pipefail
@@ -78,21 +73,50 @@ jobs:
           cat decoded/recovered/REBUILD-REPORT.md
 
       - name: Publish readable recovery sources for inspection
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p recovered
-          cp decoded/recovered/REBUILD-REPORT.md recovered/
-          cp decoded/recovered/AndroidManifest.xml recovered/ 2>/dev/null || true
-          cp decoded/recovered/apktool.yml recovered/ 2>/dev/null || true
-          cp -r decoded/recovered/smali recovered/ 2>/dev/null || true
-          cp -r decoded/recovered/web recovered/ 2>/dev/null || true
-          git add recovered/
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish recovered Morrow APK integration sources"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+          python3 - <<'PY'
+          import base64, json, os, pathlib, urllib.request, urllib.error
+          root = pathlib.Path("decoded/recovered")
+          repo = os.environ["GH_REPOSITORY"]
+          branch = os.environ["GH_REF"]
+          token = os.environ["GH_TOKEN"]
+          files = [root / "REBUILD-REPORT.md", root / "AndroidManifest.xml", root / "apktool.yml"]
+          for folder in ("smali", "web"):
+              p = root / folder
+              if p.exists():
+                  files.extend(sorted(x for x in p.rglob("*") if x.is_file()))
+          def request(url, data=None):
+              req = urllib.request.Request(url, data=data, headers={
+                  "Authorization": "Bearer " + token,
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "Content-Type": "application/json"})
+              try:
+                  with urllib.request.urlopen(req) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as e:
+                  if e.code == 404:
+                      return None
+                  raise
+          for path in files:
+              if not path.exists():
+                  continue
+              rel = path.relative_to(root).as_posix()
+              api = f"https://api.github.com/repos/{repo}/contents/recovered/{rel}"
+              existing = request(api + "?ref=" + branch)
+              payload = {"message": "Publish recovered Morrow APK source: " + rel,
+                         "content": base64.b64encode(path.read_bytes()).decode(),
+                         "branch": branch}
+              if existing:
+                  payload["sha"] = existing["sha"]
+              request(api, json.dumps(payload).encode())
+              print("Published recovered/" + rel)
+          PY
 
       - name: Upload recovered source and native runtime
         uses: actions/upload-artifact@v4
