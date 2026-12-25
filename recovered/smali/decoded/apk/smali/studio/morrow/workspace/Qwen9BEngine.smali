@@ -1169,15 +1169,15 @@
 
     const-string v24, "-c"
 
-    const-string v25, "3072"
+    const-string v25, "2048"
 
     const-string v26, "-b"
 
-    const-string v27, "256"
+    const-string v27, "128"
 
     const-string v28, "-ub"
 
-    const-string v29, "128"
+    const-string v29, "64"
 
     const-string v30, "-t"
 
@@ -1210,7 +1210,7 @@
 
     const-string v32, "--image-max-tokens"
 
-    const-string v33, "512"
+    const-string v33, "256"
 
     const-string v34, "--sleep-idle-seconds"
 
