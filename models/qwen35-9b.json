@@ -1,0 +1,15 @@
+{
+  "id": "qwen35-9b",
+  "displayName": "Qwen 3.5 9B · On-device",
+  "family": "qwen35",
+  "source": "https://huggingface.co/vultr/Qwen3.5-9B-GGUF",
+  "license": "Apache-2.0",
+  "quantization": "Q4_K_M",
+  "modelFile": "Qwen3.5-9B-Q4_K_M.gguf",
+  "modelSizeBytes": 6130000000,
+  "visionFile": "Qwen3.5-9B-mmproj-f16.gguf",
+  "visionSizeBytes": 918000000,
+  "minimumFreeStorageBytes": 8500000000,
+  "suggestedContextTokens": 4096,
+  "notes": "Keep the existing Qwen 3.5 4B model and its files unchanged. Use the same native llama.cpp server bridge with separate 9B model/projector paths. Validate the exact repository file sizes and SHA-256 values against Hugging Face metadata before download completion."
+}
