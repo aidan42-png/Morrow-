@@ -91,7 +91,7 @@ jobs:
               if p.exists():
                   files.extend(sorted(x for x in p.rglob("*") if x.is_file()))
           def request(url, data=None):
-              req = urllib.request.Request(url, data=data, headers={
+              req = urllib.request.Request(url, data=data, method=("PUT" if data is not None else "GET"), headers={
                   "Authorization": "Bearer " + token,
                   "Accept": "application/vnd.github+json",
                   "X-GitHub-Api-Version": "2022-11-28",
@@ -100,7 +100,7 @@ jobs:
                   with urllib.request.urlopen(req) as response:
                       return json.load(response)
               except urllib.error.HTTPError as e:
-                  if e.code == 404:
+                  if e.code == 404 and data is None:
                       return None
                   raise
           for path in files:
