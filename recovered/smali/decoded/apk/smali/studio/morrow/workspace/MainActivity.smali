@@ -1121,7 +1121,7 @@
     :cond_1
     iget-object v0, p0, Lstudio/morrow/workspace/MainActivity;->qwenEngine:Lstudio/morrow/workspace/QwenEngine;
 
-    if-eqz v0, :cond_2
+    if-eqz v0, :cond_2a
 
     iget-object v0, p0, Lstudio/morrow/workspace/MainActivity;->qwenEngine:Lstudio/morrow/workspace/QwenEngine;
 
