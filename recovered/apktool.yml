@@ -1,0 +1,25 @@
+version: 2.11.1
+apkFileName: Morrow-Studio.apk
+isFrameworkApk: false
+usesFramework:
+  ids:
+  - 1
+  tag: null
+sdkInfo:
+  minSdkVersion: 26
+  targetSdkVersion: 34
+packageInfo:
+  forcedPackageId: 127
+  renameManifestPackage: null
+versionInfo:
+  versionCode: 7
+  versionName: 1.5.0
+sharedLibrary: false
+sparseResources: false
+compactEntries: false
+doNotCompress:
+- arsc
+- png
+- assets/web/vendor/dm.woff2
+- assets/web/vendor/instrument.woff2
+- assets/web/vendor/starter.gguf
