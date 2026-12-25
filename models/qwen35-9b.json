@@ -6,10 +6,9 @@
   "license": "Apache-2.0",
   "quantization": "Q4_K_M",
   "modelFile": "Qwen3.5-9B-Q4_K_M.gguf",
-  "modelSizeBytes": 6130000000,
+  "modelSize": "about 6.1 GB",
   "visionFile": "Qwen3.5-9B-mmproj-f16.gguf",
-  "visionSizeBytes": 918000000,
-  "minimumFreeStorageBytes": 8500000000,
+  "visionSize": "about 918 MB",
   "suggestedContextTokens": 4096,
-  "notes": "Keep the existing Qwen 3.5 4B model and its files unchanged. Use the same native llama.cpp server bridge with separate 9B model/projector paths. Validate the exact repository file sizes and SHA-256 values against Hugging Face metadata before download completion."
+  "notes": "Keep the existing Qwen 3.5 4B model and its files unchanged. Use the native llama.cpp server bridge with separate 9B model/projector paths. Verify exact file sizes and SHA-256 values from Hugging Face metadata before marking either download complete. Check actual available storage and device memory at runtime; do not hard-code a RAM eligibility cutoff."
 }
