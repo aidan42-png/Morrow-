@@ -1,14 +1,23 @@
 {
   "id": "qwen35-9b",
-  "displayName": "Qwen 3.5 9B · On-device",
+  "displayName": "Qwen 3.5 9B · Photos",
   "family": "qwen35",
-  "source": "https://huggingface.co/vultr/Qwen3.5-9B-GGUF",
   "license": "Apache-2.0",
+  "source": "https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF",
   "quantization": "Q4_K_M",
-  "modelFile": "Qwen3.5-9B-Q4_K_M.gguf",
-  "modelSize": "about 6.1 GB",
-  "visionFile": "Qwen3.5-9B-mmproj-f16.gguf",
-  "visionSize": "about 918 MB",
+  "model": {
+    "file": "Qwen3.5-9B-Q4_K_M.gguf",
+    "url": "https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf",
+    "size": "5.68 GB",
+    "sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+  },
+  "vision": {
+    "file": "mmproj-F16.gguf",
+    "url": "https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF/resolve/main/mmproj-F16.gguf",
+    "size": "918 MB",
+    "sha256": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+  },
+  "storageGuidance": "Keep at least 8 GB free before installing; the downloader must check actual free space and report a clear error.",
   "suggestedContextTokens": 4096,
-  "notes": "Keep the existing Qwen 3.5 4B model and its files unchanged. Use the native llama.cpp server bridge with separate 9B model/projector paths. Verify exact file sizes and SHA-256 values from Hugging Face metadata before marking either download complete. Check actual available storage and device memory at runtime; do not hard-code a RAM eligibility cutoff."
+  "runtimeNotes": "Use the Android native llama.cpp server with separate model and mmproj paths. Do not load this model through the current single-thread Wllama/WASM path. Preserve the Qwen 3.5 4B files and profile independently."
 }
