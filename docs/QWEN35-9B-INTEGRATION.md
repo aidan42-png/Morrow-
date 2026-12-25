@@ -1,31 +1,51 @@
-# Qwen 3.5 9B integration notes
+# Qwen 3.5 9B integration
 
-This branch starts the 9B model integration without changing the existing 4B model.
+This branch reconstructs the parts of the feature that can be prepared from the supplied APK and web assets. It keeps the existing Qwen 3.5 4B profile separate.
 
 ## Model package
 
-- GGUF source: [vultr/Qwen3.5-9B-GGUF](https://huggingface.co/vultr/Qwen3.5-9B-GGUF)
-- Language model: `Qwen3.5-9B-Q4_K_M.gguf` (published size approximately 6.1 GB)
-- Vision projector: `Qwen3.5-9B-mmproj-f16.gguf` (published size approximately 918 MB)
-- License: Apache-2.0, inherited from Qwen/Qwen3.5-9B.
-- Manifest: [`models/qwen35-9b.json`](../models/qwen35-9b.json)
+The selected package is [jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF](https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF), a Q4_K_M GGUF model with a matching F16 vision projector. Both files are required for image understanding.
 
-The model and vision projector must both be downloaded, resumed independently, verified, and kept separate from the existing 4B files. Never replace or delete `qwen35-4b.gguf` or the 4B vision file when switching models.
+| File | Download size | SHA-256 |
+|---|---:|---|
+| `Qwen3.5-9B-Q4_K_M.gguf` | 5.68 GB | `03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8` |
+| `mmproj-F16.gguf` | 918 MB | `f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f` |
 
-## Runtime requirements
+- Model: [direct download](https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf)
+- Vision projector: [direct download](https://huggingface.co/jc-builds/Qwen3.5-9B-VLM-Q4_K_M-GGUF/resolve/main/mmproj-F16.gguf)
+- License: Apache-2.0, as stated on the model repository.
+- Machine-readable metadata: [`models/qwen35-9b.json`](../models/qwen35-9b.json)
 
-The APK's existing native bridge starts llama.cpp's server through `libmorrow-qwen.so`. The 9B model uses the same `qwen35` GGUF architecture and the same server interface, but must be launched with its own model and projector paths. Keep the 4B server settings unchanged. For the 9B profile, start conservatively with a 4,096-token context and quantized KV cache where supported; allow the runtime to report memory failures rather than claiming every device can run it.
+The downloader source in [`android/reconstructed/Qwen9BFiles.java`](../android/reconstructed/Qwen9BFiles.java) downloads the two artifacts independently, resumes partial HTTP range downloads, checks SHA-256, stores them in a separate private directory, and refuses to overwrite the 4B files. It asks for at least 8 GB of free storage before starting.
 
-The 9B model is not compatible with the browser's bundled Wllama path simply by changing a file picker limit. The Android native llama.cpp bridge is the appropriate inference path for the large GGUF and image projector.
+## What was recovered from Morrow v1.5
 
-## Android work still required
+The provided ZIP contains the production APK, web workspace source, Android WebView bridge scripts, a Python gateway, and native llama.cpp shared libraries. It does not contain a Gradle/Android Studio project.
 
-The supplied `Morrow-v1.5.zip` contains the compiled APK, web assets, native shared libraries, and gateway source, but does not contain the Android Studio/Gradle project or Java/Kotlin source. The APK's compiled DEX confirms that the current implementation has one fixed `QwenFiles` downloader and one `QwenEngine` profile; the bridge exposes only `askQwen`, `downloadQwen`, `deleteQwen`, `qwenStatus`, and `qwenResult`.
+The APK's DEX contains the compiled classes `MainActivity`, `QwenFiles`, and `QwenEngine`. Its JavaScript bridge currently exposes only these Qwen methods: `askQwen`, `downloadQwen`, `deleteQwen`, `qwenStatus`, and `qwenResult`. The current Qwen downloader uses one fixed 4B model profile and filenames. The APK's bundled native launcher is a llama.cpp server binary and includes a `--mmproj` option, so the native runtime is the right place to run the 9B multimodal model.
 
-To finish the feature cleanly, restore the Android project and add a separate 9B model profile (or refactor the existing model manager into a parameterized manager), then expose 9B-specific bridge methods to the web UI. Add a Settings card with independent download/resume/delete/status controls and a Chat picker option. Test fresh download, interrupted/resumed download, integrity verification, text inference, image inference, switching back to 4B, and low-memory failure handling.
+The browser's bundled Wllama/WASM path is not a safe substitute for this model: it is a single-thread path with a 1 GB custom-upload limit in the current UI and does not provide the native multimodal server path used by the APK.
+
+## Integration source added in this branch
+
+- `models/qwen35-9b.json`: pinned model URLs, file names, quantization and SHA-256 digests.
+- `android/reconstructed/Qwen9BFiles.java`: standalone Android downloader with resume and integrity verification.
+- `web/qwen35-9b-bridge.js`: guarded adapter for a future native bridge. It requires distinct `qwen9BStatus`, `downloadQwen9B`, `deleteQwen9B`, `askQwen9B`, and `qwen9BResult` methods. It deliberately does not alias 9B requests to the existing 4B methods.
+
+## Remaining native integration
+
+The Java downloader and web adapter are source components, not yet wired into the compiled APK. The following native changes are still required before 9B can run in Morrow:
+
+1. Add a separate `Qwen9BFiles` instance to `MainActivity` and expose the five 9B-specific bridge methods listed above.
+2. Refactor or add a `QwenEngine` profile that launches the existing native llama.cpp server with the 9B model path and the F16 `mmproj` path, while preserving the current 4B paths and settings.
+3. Add a 9B Settings card and Chat picker option in the actual web app source, and route prompts and images to the matching native engine.
+4. Validate model download, pause/resume, SHA-256 verification, text generation, photo analysis, model switching, low-storage handling, and low-memory handling on a real ARM64 Android device.
+
+The original Java source and Gradle project cannot be restored from this ZIP alone. A compiled APK does not contain the complete source project, and the Android signing key is not included. A rebuilt APK signed with a new key cannot update the existing installation in place; users would need a clean install unless the original signing key is recovered.
 
 ## Release safeguards
 
-- Do not commit multi-gigabyte model weights or the 106 MB APK to the source repository.
-- Do not ship a rebuilt APK until the native project can be rebuilt and the package is tested on an Android device.
-- The original APK signing key is not included in the ZIP. A rebuild signed with a new key will not install as an in-place update over the existing signed app; preserve/export user data and clearly communicate the signing change before release.
+- Do not commit the multi-gigabyte model files or the 100+ MB APK to GitHub.
+- Do not present the current v1.5 APK as having 9B support: it does not expose the required native bridge methods.
+- Do not replace or delete the existing 4B files when adding the 9B profile.
+- Do not publish a rebuilt APK until the native bridge is integrated and the app passes device tests.
