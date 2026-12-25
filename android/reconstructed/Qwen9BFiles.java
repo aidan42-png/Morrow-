@@ -80,6 +80,11 @@ public final class Qwen9BFiles {
     public synchronized void start(Listener callback) {
         if (running) return;
         if (isInstalled()) { publish("ready"); return; }
+        String incompatibility = unsupported();
+        if (!incompatibility.isEmpty()) {
+            publish("unsupported:" + incompatibility);
+            return;
+        }
         listener = callback;
         cancelled.set(false);
         running = true;
