@@ -1,0 +1,150 @@
+name: Build Morrow Studio with offline Qwen 3.5 9B
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/qwen-3.5-9b
+    paths:
+      - 'android/reconstructed/Qwen9BFiles.java'
+      - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali'
+      - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity$Bridge.smali'
+      - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali'
+      - 'recovered/web/decoded/apk/assets/web/app.js'
+      - 'recovered/web/decoded/apk/assets/web/index.html'
+      - '.github/workflows/build-morrow-qwen9b.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install APK tooling
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y curl unzip zip
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o "$RUNNER_TEMP/apktool.jar"
+          printf '#!/bin/sh\nexec java -jar "%s" "$@"\n' "$RUNNER_TEMP/apktool.jar" | sudo tee /usr/local/bin/apktool >/dev/null
+          sudo chmod +x /usr/local/bin/apktool
+
+      - name: Download original APK and current integration sources
+        env:
+          SOURCE_BRANCH: work/qwen-3.5-9b
+        run: |
+          set -euo pipefail
+          mkdir -p input source build
+          curl -fL --retry 3 "https://github.com/aidan42-png/Morrow-/releases/download/V1.0/Morrow-Studio.apk" -o input/Morrow-Studio.apk
+          base="https://raw.githubusercontent.com/aidan42-png/Morrow-/$SOURCE_BRANCH"
+          fetch() { curl -fL --retry 3 "$base/$1" -o "$2"; }
+          fetch "android/reconstructed/Qwen9BFiles.java" "source/Qwen9BFiles.java"
+          fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali" "source/MainActivity.smali"
+          fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity%24Bridge.smali" "source/MainActivity-Bridge.smali"
+          fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali" "source/Qwen9BEngine.smali"
+          fetch "recovered/web/decoded/apk/assets/web/app.js" "source/app.js"
+          fetch "recovered/web/decoded/apk/assets/web/index.html" "source/index.html"
+          sha256sum input/Morrow-Studio.apk
+
+      - name: Decode and apply Android and web integration
+        run: |
+          set -euo pipefail
+          apktool d -f input/Morrow-Studio.apk -o build/decoded
+          target="build/decoded/smali/studio/morrow/workspace"
+          test -d "$target"
+          cp source/MainActivity.smali "$target/MainActivity.smali"
+          cp source/MainActivity-Bridge.smali "$target/MainActivity\$Bridge.smali"
+          cp source/Qwen9BEngine.smali "$target/Qwen9BEngine.smali"
+          mkdir -p build/decoded/assets/web
+          cp source/app.js build/decoded/assets/web/app.js
+          cp source/index.html build/decoded/assets/web/index.html
+          grep -q 'qwen9BStatus' "$target/MainActivity\$Bridge.smali"
+          grep -q 'Qwen9BEngine' "$target/MainActivity.smali"
+          grep -q 'qwen9b-card' build/decoded/assets/web/index.html
+          grep -q 'runQwen9B' build/decoded/assets/web/app.js
+
+      - name: Compile the separate 9B model manager into a secondary DEX
+        run: |
+          set -euo pipefail
+          mkdir -p build/classes build/dex
+          javac -source 8 -target 8 -Xlint:-options \
+            -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -d build/classes source/Qwen9BFiles.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 28 \
+            --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
+            --output build/dex build/classes/studio/morrow/workspace/*.class
+          test -s build/dex/classes.dex
+          mv build/dex/classes.dex build/dex/classes2.dex
+
+      - name: Build APK and add secondary DEX
+        run: |
+          set -euo pipefail
+          apktool b build/decoded -o build/Morrow-unsigned.apk
+          (cd build/dex && zip -q -j ../Morrow-unsigned.apk classes2.dex)
+          unzip -l build/Morrow-unsigned.apk | grep -E 'classes(2)?\.dex'
+
+      - name: Align, sign, and verify APK
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v -keystore build/morrow-build-key.jks \
+            -storepass morrow-build-temp -keypass morrow-build-temp \
+            -alias morrow-build -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Morrow Studio Build,O=Morrow,C=US"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 build/Morrow-unsigned.apk build/Morrow-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks build/morrow-build-key.jks --ks-key-alias morrow-build \
+            --ks-pass pass:morrow-build-temp --key-pass pass:morrow-build-temp \
+            --out build/Morrow-Studio-Qwen9B.apk build/Morrow-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/Morrow-Studio-Qwen9B.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging build/Morrow-Studio-Qwen9B.apk | head -5
+          sha256sum build/Morrow-Studio-Qwen9B.apk | tee build/SHA256SUMS.txt
+
+      - name: Package APK and install notes
+        run: |
+          set -euo pipefail
+          cat > build/README.txt <<'EOF'
+          Morrow Studio — Qwen 3.5 9B integration build
+
+          This package preserves the original Morrow Studio features and the separate Qwen 3.5 4B profile, and adds a Qwen 3.5 9B Q4_K_M profile with its F16 vision projector.
+
+          The 9B model is downloaded inside the app on first use; it is not bundled in this APK. Keep at least 8 GB of free storage. Actual runtime suitability depends on available RAM and Android device behavior.
+
+          IMPORTANT INSTALL NOTE:
+          This APK is signed with a newly generated build key because the original signing key was not available. Android will not install it as an update over an existing copy signed with a different key. Back up any important app data before uninstalling the old copy.
+
+          This is a structural build and signature verification, not a device runtime test. Native model loading, image inference, and performance still require testing on a physical device.
+          EOF
+          (cd build && zip -q Morrow-Studio-Qwen9B.zip Morrow-Studio-Qwen9B.apk README.txt SHA256SUMS.txt)
+
+      - name: Upload installable APK package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Morrow-Studio-Qwen9B
+          path: build/Morrow-Studio-Qwen9B.zip
+          retention-days: 30
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Morrow-Qwen9B-build-diagnostics
+          path: |
+            build/decoded/apktool.yml
+            build/Morrow-unsigned.apk
+            build/SHA256SUMS.txt
+          if-no-files-found: ignore
+          retention-days: 7
