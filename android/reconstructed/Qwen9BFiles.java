@@ -159,8 +159,6 @@ public final class Qwen9BFiles {
         manager.getMemoryInfo(info);
         if (info.totalMem < 12_000_000_000L)
             return "Qwen 3.5 9B needs a device with at least 12 GB of RAM. Use Cloud AI or Qwen 4B.";
-        if (info.availMem < 4_000_000_000L)
-            return "Close other apps and free at least 4 GB of RAM before starting Qwen 3.5 9B.";
         return "";
     }
 
