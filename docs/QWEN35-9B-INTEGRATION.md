@@ -29,7 +29,8 @@ The browser's bundled Wllama/WASM path is not a safe substitute for this model: 
 ## Integration source added in this branch
 
 - `models/qwen35-9b.json`: pinned model URLs, file names, quantization and SHA-256 digests.
-- `android/reconstructed/Qwen9BFiles.java`: standalone Android downloader with resume and integrity verification.
+- `android/reconstructed/Qwen9BFiles.java`: standalone Android downloader with resume and integrity verification. It now exposes the `model()`, `vision()`, `ready()`, and `unsupported()` method contract expected by the native engine.
+- `recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali`: isolated clone of the existing native engine profile, redirected to `Qwen9BFiles` and a distinct `morrow-qwen-9b` server alias. This is staged integration source; it is not yet wired into `MainActivity` or included in a rebuilt APK.
 - `web/qwen35-9b-bridge.js`: guarded adapter for a future native bridge. It requires distinct `qwen9BStatus`, `downloadQwen9B`, `deleteQwen9B`, `askQwen9B`, and `qwen9BResult` methods. It deliberately does not alias 9B requests to the existing 4B methods.
 
 ## Remaining native integration
@@ -37,7 +38,7 @@ The browser's bundled Wllama/WASM path is not a safe substitute for this model: 
 The Java downloader and web adapter are source components, not yet wired into the compiled APK. The following native changes are still required before 9B can run in Morrow:
 
 1. Add a separate `Qwen9BFiles` instance to `MainActivity` and expose the five 9B-specific bridge methods listed above.
-2. Refactor or add a `QwenEngine` profile that launches the existing native llama.cpp server with the 9B model path and the F16 `mmproj` path, while preserving the current 4B paths and settings.
+2. Compile the Java downloader into a secondary DEX (or equivalent smali) and include the isolated `Qwen9BEngine` profile in the APK build. The engine clone has the expected file-manager method contract, but still needs build-time and runtime validation.
 3. Add a 9B Settings card and Chat picker option in the actual web app source, and route prompts and images to the matching native engine.
 4. Validate model download, pause/resume, SHA-256 verification, text generation, photo analysis, model switching, low-storage handling, and low-memory handling on a real ARM64 Android device.
 
