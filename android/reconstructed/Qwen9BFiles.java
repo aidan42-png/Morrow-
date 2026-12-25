@@ -62,6 +62,7 @@ public final class Qwen9BFiles {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AtomicBoolean cancelled = new AtomicBoolean(false);
     private volatile boolean running = false;
+    private volatile Boolean installedCache = null;
     private volatile String state = "not-installed";
     private Listener listener;
 
@@ -114,6 +115,7 @@ public final class Qwen9BFiles {
                     if (!partial.renameTo(target))
                         throw new IllegalStateException("Could not finalize " + artifact.name + ".");
                 }
+                markVerified();
                 publish("ready");
             } catch (InterruptedException e) {
                 publish("paused");
@@ -132,6 +134,7 @@ public final class Qwen9BFiles {
     public synchronized void delete() {
         if (running) return;
         deleteTree(directory);
+        installedCache = false;
         state = "not-installed";
         publish(state);
     }
@@ -162,9 +165,34 @@ public final class Qwen9BFiles {
     }
 
     private boolean isInstalled() {
-        for (Artifact a : ARTIFACTS)
-            if (!isValid(new File(directory, a.name), a.sha256)) return false;
+        File model = modelFile();
+        File vision = visionFile();
+        if (Boolean.TRUE.equals(installedCache))
+            return model.isFile() && model.length() > 0 && vision.isFile() && vision.length() > 0;
+        File marker = new File(directory, ".qwen9b-verified");
+        if (marker.isFile() && model.isFile() && model.length() > 0
+                && vision.isFile() && vision.length() > 0) {
+            installedCache = true;
+            return true;
+        }
+        for (Artifact a : ARTIFACTS) {
+            if (!isValid(new File(directory, a.name), a.sha256)) {
+                installedCache = false;
+                return false;
+            }
+        }
+        markVerified();
         return true;
+    }
+
+    private void markVerified() {
+        try {
+            if (!directory.exists()) directory.mkdirs();
+            new File(directory, ".qwen9b-verified").createNewFile();
+            installedCache = true;
+        } catch (Exception ignored) {
+            installedCache = null;
+        }
     }
 
     private boolean hasPartial() {
