@@ -132,6 +132,10 @@ public final class Qwen9BFiles {
     public File modelFile() { return new File(directory, ARTIFACTS[0].name); }
     public File visionFile() { return new File(directory, ARTIFACTS[1].name); }
 
+    // Method names intentionally match the existing QwenEngine smali contract.
+    public File model() { return modelFile(); }
+    public File vision() { return visionFile(); }
+
     private boolean isInstalled() {
         for (Artifact a : ARTIFACTS)
             if (!isValid(new File(directory, a.name), a.sha256)) return false;
