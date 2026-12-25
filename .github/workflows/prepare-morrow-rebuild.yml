@@ -1,0 +1,80 @@
+name: Recover Morrow APK rebuild inputs
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - work/qwen-3.5-9b
+    paths:
+      - .github/workflows/prepare-morrow-rebuild.yml
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download production APK
+        run: |
+          set -euo pipefail
+          mkdir -p input decoded/recovered
+          curl -fL --retry 3 "https://github.com/aidan42-png/Morrow-/releases/download/V1.0/Morrow-Studio.apk" -o input/Morrow-Studio.apk
+          sha256sum input/Morrow-Studio.apk | tee decoded/recovered/APK-SHA256.txt
+          stat -c 'APK size: %s bytes' input/Morrow-Studio.apk
+
+      - name: Install decompiler and ELF tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y openjdk-17-jre-headless unzip binutils
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o /tmp/apktool.jar
+          printf '#!/bin/sh\nexec java -jar /tmp/apktool.jar "$@"\n' | sudo tee /usr/local/bin/apktool >/dev/null
+          sudo chmod +x /usr/local/bin/apktool
+
+      - name: Decode APK and recover integration inputs
+        run: |
+          set -euo pipefail
+          apktool d -f input/Morrow-Studio.apk -o decoded/apk
+          mkdir -p decoded/recovered/smali decoded/recovered/web decoded/recovered/native
+          find decoded/apk/smali* -type f \( -name 'MainActivity*.smali' -o -name 'QwenFiles.smali' -o -name 'QwenEngine.smali' \) -print -exec cp --parents {} decoded/recovered/smali/ \; 2>/dev/null || true
+          find decoded/apk/assets -type f \( -name 'app.js' -o -name 'index.html' -o -name 'android-host.js' -o -name 'style.css' \) -print -exec cp --parents {} decoded/recovered/web/ \; 2>/dev/null || true
+          cp decoded/apk/AndroidManifest.xml decoded/recovered/ 2>/dev/null || true
+          cp decoded/apk/apktool.yml decoded/recovered/ 2>/dev/null || true
+          find decoded/apk/lib -type f -name '*.so' -print -exec cp --parents {} decoded/recovered/native/ \; 2>/dev/null || true
+          {
+            echo "# Morrow APK rebuild inputs"
+            echo
+            echo "## APK metadata"
+            grep -E 'package=|platformBuildVersion|uses-sdk' decoded/apk/apktool.yml || true
+            echo
+            echo "## Native runtime ELF report"
+            while IFS= read -r f; do
+              echo "### $f"
+              file "$f"
+              readelf -h "$f" | grep -E 'Class:|Machine:|Type:' || true
+              strings "$f" | grep -Ei 'llama\.cpp|build number|qwen35|qwen3|ggml version|server version' | head -40 || true
+            done < <(find decoded/recovered/native -type f -name '*.so' | sort)
+            echo
+            echo "## Manifest permissions and features"
+            grep -E 'uses-permission|uses-feature|uses-sdk|application' decoded/recovered/AndroidManifest.xml | head -120 || true
+            echo
+            echo "## Qwen bridge methods"
+            grep -RniE '^\.method public|qwen|Qwen|mmproj|llama' decoded/recovered/smali | head -300 || true
+            echo
+            echo "## App UI model routing"
+            grep -RniE 'qwen|model|native\.|askQwen|downloadQwen|image|vision' decoded/recovered/web | head -300 || true
+            echo
+            echo "## Recovered file sizes"
+            find decoded/recovered -type f -printf '%P %s bytes\n' | sort
+          } > decoded/recovered/REBUILD-REPORT.md
+          cat decoded/recovered/REBUILD-REPORT.md
+
+      - name: Upload recovered source and native runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: morrow-9b-rebuild-inputs
+          path: decoded/recovered/
+          retention-days: 14
