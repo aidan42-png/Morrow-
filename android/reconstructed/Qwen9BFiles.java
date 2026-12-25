@@ -56,6 +56,7 @@ public final class Qwen9BFiles {
         new Artifact(VISION_URL, "qwen35-9b-mmproj-f16.gguf", VISION_SHA256)
     };
 
+    private final Context context;
     private final File directory;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -65,7 +66,8 @@ public final class Qwen9BFiles {
     private Listener listener;
 
     public Qwen9BFiles(Context context) {
-        directory = new File(context.getFilesDir(), "morrow-qwen-9b");
+        this.context = context.getApplicationContext();
+        directory = new File(this.context.getFilesDir(), "morrow-qwen-9b");
     }
 
     public synchronized String status() {
@@ -135,6 +137,24 @@ public final class Qwen9BFiles {
     // Method names intentionally match the existing QwenEngine smali contract.
     public File model() { return modelFile(); }
     public File vision() { return visionFile(); }
+
+    // Native engine preflight contract, kept separate from the 4B profile.
+    public boolean ready() { return isInstalled(); }
+
+    public String unsupported() {
+        if (android.os.Build.VERSION.SDK_INT < 28 || !android.os.Process.is64Bit())
+            return "Qwen 3.5 9B needs 64-bit Android 9 or later.";
+        android.app.ActivityManager manager =
+            (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) return "Could not check device memory for Qwen 3.5 9B.";
+        android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(info);
+        if (info.totalMem < 12_000_000_000L)
+            return "Qwen 3.5 9B needs a device with at least 12 GB of RAM. Use Cloud AI or Qwen 4B.";
+        if (info.availMem < 4_000_000_000L)
+            return "Close other apps and free at least 4 GB of RAM before starting Qwen 3.5 9B.";
+        return "";
+    }
 
     private boolean isInstalled() {
         for (Artifact a : ARTIFACTS)
