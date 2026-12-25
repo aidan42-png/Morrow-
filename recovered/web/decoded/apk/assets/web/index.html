@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171a18">
+<meta name="morrow-api" content="__PORT_8056__">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./live.css">
+<title>Morrow Studio</title>
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to workspace</a>
+<div class="shell">
+ <aside class="sidebar" id="sidebar">
+  <div class="wordmark"><span data-icon="aperture"></span><span>Morrow<small>STUDIO</small></span></div>
+  <button class="new" id="new"><span data-icon="plus"></span>New chat<span class="key">+</span></button>
+  <nav class="work-nav" aria-label="Workspaces"><p class="eyebrow">WORKSPACE</p>
+   <button data-tab="chat" aria-current="page"><span data-icon="chat"></span>Chat<span class="nav-end">01</span></button>
+   <button data-tab="generate"><span data-icon="image"></span>Generate image<span class="nav-end">02</span></button>
+   <button data-tab="edit"><span data-icon="sliders"></span>Edit image<span class="nav-end">03</span></button>
+  </nav>
+  <section class="history"><h2 class="eyebrow">RECENT CHATS</h2><div id="history"></div></section>
+  <div class="side-bottom"><button id="settings" class="settings"><span data-icon="settings"></span>Settings<span class="nav-end" data-icon="chevron"></span></button><span class="version">MORROW / WORKSPACE</span></div>
+ </aside>
+ <main id="workspace">
+  <header class="top"><div class="location"><button class="icon-button mobile-nav" id="menu" aria-label="Toggle navigation" aria-expanded="false"><span data-icon="menu"></span></button><span class="crumb">Workspace</span><span class="slash">/</span><strong id="location">Chat</strong></div><div class="badges"><button id="cloud-launch" class="status" hidden><span data-icon="spark"></span>Open Cloud AI</button><button id="status" class="status" title="Connection settings"><span class="dot"></span><span id="status-text">Checking connection</span></button></div></header>
+  <div id="content"></div>
+ </main>
+</div>
+<dialog id="prefs" aria-labelledby="prefs-title"><div class="dialog-head"><div><p class="eyebrow">WORKSPACE</p><h2 id="prefs-title">Settings</h2></div><button class="icon-button" id="close" aria-label="Close settings"><span data-icon="close"></span></button></div>
+ <div class="setting-card"><h3>Cloud AI</h3><div id="native-cloud" hidden><p>Use your private Morrow workspace in this app for live web chat, Claude, backup models, and AI image tools. If prompted, sign in with Perplexity by email.</p><button id="settings-cloud-launch" class="secondary" type="button">Open Cloud AI</button></div><details id="gateway-settings" open><summary>Self-hosted gateway</summary><p id="cloud-info">Connect to a compatible Morrow server for Claude, backups and AI image tools.</p><label for="endpoint">Server URL (optional)</label><input id="endpoint" type="url" placeholder="https://your-morrow-server.example"><label for="access">Server access code (if required)</label><input id="access" type="password" autocomplete="off" placeholder="For this session only"><button id="save-settings" class="secondary">Save and check connection</button></details></div>
+ <div class="setting-card" id="qwen-card" hidden><h3>Qwen 3.5 4B Abliterated</h3><p>Download the model and its vision file once (about 2.8 GB). After that, attach photos and chat without internet. Allow 3.2 GB of free storage; 8 GB of device RAM is recommended.</p><div class="row"><button id="qwen-install" class="secondary" type="button">Download Qwen 3.5 4B</button><button id="qwen-delete" class="secondary" type="button" hidden>Remove download</button></div><p id="qwen-info" role="status">Not installed.</p></div>
+ <div class="setting-card"><h3>On-device chat</h3><p>Load a small instruction-tuned GGUF file for private, offline text chat. It is not as capable as Claude and cannot analyze images. For best compatibility, start with a model under 500 MB.</p><div class="row"><label class="secondary file-label" for="model-file">Load GGUF model</label><input type="file" id="model-file" accept=".gguf" class="visually-hidden"><a class="secondary" id="model-link" target="_blank" rel="noopener" href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q2_k.gguf">Get a starter model ↗</a></div><p id="local-info" role="status">No model loaded. Keep the model file to reopen it later.</p></div>
+ <div class="setting-card"><h3>Use as an app</h3><p id="install-info">If your browser supports installation, open its menu and choose Install app or Add to Home Screen. The Android APK also bundles the workspace.</p><button class="secondary" id="install" hidden>Install Morrow</button></div>
+</dialog>
+<template id="chat-view">
+ <section class="chat-pane" aria-label="Chat workspace"><div class="chat-inner">
+  <div class="welcome" id="welcome"><div class="hero-mark" aria-hidden="true"><span data-icon="aperture"></span></div><p class="eyebrow intro">THE CHAT WORKSPACE</p><h1>What do you want to explore?</h1><p class="subtitle">Ask about what’s happening now, work through an idea, or attach an image.</p></div>
+  <div id="messages" class="messages" aria-live="polite" hidden></div>
+  <form id="chat-form" class="composer"><div id="attach-preview"></div><label class="visually-hidden" for="prompt">Chat message</label><textarea id="prompt" placeholder="Message Morrow…" rows="2" maxlength="12000" required></textarea><div class="composer-bar"><label class="icon-button file-label" for="chat-file" title="Attach image"><span data-icon="paperclip"></span><span class="visually-hidden">Attach image</span></label><input id="chat-file" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><label class="visually-hidden" for="model-choice">Chat model</label><select id="model-choice" title="Chat model"><option value="auto">Auto · Opus first</option><option value="claude">Claude Opus 5.5</option><option value="gpt">GPT-5.4</option><option value="gemini">Gemini 3.1 Pro</option><option value="local">On-device · text only</option></select><button class="send" id="send" type="submit" title="Send message" aria-label="Send message"><span data-icon="up"></span></button></div></form>
+  <div class="lookup-row"><button type="button" class="web-toggle" id="web-toggle" aria-pressed="true" aria-describedby="web-hint"><span data-icon="globe"></span>Live web</button><span id="web-hint" class="web-hint"></span></div>
+  <p id="chat-note" class="inline" role="status" hidden></p>
+  <div class="ideas" id="ideas"><p class="eyebrow">START WITH AN IDEA</p><div class="idea-grid"><button data-prompt="Give me a briefing on three major world news stories today. Use recent reporting, give dates, and say what is still developing." data-live-idea><span data-icon="globe"></span>Today’s world news<span class="idea-arrow" data-icon="upRight"></span></button><button data-prompt="Help me write a first draft. Ask me what it’s for, who will read it, and what tone I want."><span data-icon="pen"></span>Write a first draft<span class="idea-arrow" data-icon="upRight"></span></button><button data-prompt="Explain what you see in the image I attach. Describe the key details and note any uncertainty."><span data-icon="image"></span>Analyze an image<span class="idea-arrow" data-icon="upRight"></span></button></div></div>
+  <p class="chat-foot" id="chat-foot">Double-check important details. AI can make mistakes.</p>
+ </div></section>
+</template>
+<template id="image-view">
+ <section class="image-pane"><header class="view-head"><p class="eyebrow" id="image-label"></p><h1 id="image-title"></h1><p id="image-desc" class="subtitle"></p></header>
+  <div class="image-grid"><form id="image-form" class="panel"><div id="edit-controls" hidden><div class="seg" aria-label="Edit mode"><button type="button" data-mode="ai" aria-pressed="true">AI edit</button><button type="button" data-mode="local" aria-pressed="false">Adjust offline</button></div><label for="edit-file">Source image</label><label for="edit-file" class="upload file-label"><span data-icon="upload"></span><span id="file-label">Choose an image</span></label><input id="edit-file" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div>
+   <div id="ai-controls"><label for="image-prompt" id="image-prompt-label">Prompt</label><textarea id="image-prompt" rows="6" maxlength="3000" placeholder="Describe the image you want to make…"></textarea><div id="ratio-field"><label for="ratio">Aspect ratio</label><select id="ratio"><option value="1:1">1:1 · Square</option><option value="4:3">4:3 · Landscape</option><option value="3:4">3:4 · Portrait</option><option value="16:9">16:9 · Wide</option><option value="9:16">9:16 · Tall</option></select></div><button class="primary" id="image-submit" type="submit"><span data-icon="spark"></span><span id="image-button-label"></span></button></div>
+   <div id="manual-controls" hidden><label for="brightness">Brightness <output id="brightness-value">100%</output></label><input type="range" id="brightness" min="25" max="175" value="100"><label for="contrast">Contrast <output id="contrast-value">100%</output></label><input type="range" id="contrast" min="25" max="175" value="100"><label for="saturation">Saturation <output id="saturation-value">100%</output></label><input type="range" id="saturation" min="0" max="200" value="100"><div class="row"><button id="rotate" class="secondary" type="button">Rotate 90°</button><button id="reset-image" class="secondary" type="button">Reset</button></div></div><p id="image-note" class="inline" role="status" hidden></p>
+  </form><div class="panel preview-panel"><div class="preview-head"><h2>Preview</h2><button class="secondary" id="download" type="button" hidden><span data-icon="download"></span> Save image</button></div><div class="stage" id="stage"><div id="empty-image"><span data-icon="image"></span><p>Your image will appear here</p></div><img id="image-result" alt="Image result" hidden><canvas id="manual-canvas" aria-label="Adjusted image" hidden></canvas></div><p id="image-meta" class="image-meta" hidden></p></div></div>
+ </section>
+</template>
+</body>
+</html>
