@@ -140,7 +140,7 @@ function webBlock(){
 function syncWeb(){
  const toggle=$('#web-toggle');if(!toggle)return;
  const reason=webBlock(), enabled=webEnabled();toggle.disabled=Boolean(reason)||busyChat;toggle.setAttribute('aria-pressed',String(!reason&&enabled));
- $('#web-hint').textContent=reason||(model==='qwen'?(enabled?'Your question text may be sent for search. Photos and chat history stay on-device.':'Off: Qwen answers on-device without a lookup.'):(enabled?'Looks up current information when relevant.':'Off: replies won’t check the web.'));
+ $('#web-hint').textContent=reason||((model==='qwen'||model==='qwen9b')?(enabled?'Your question text may be sent for search. Photos and chat history stay on-device.':'Off: Qwen answers on-device without a lookup.'):(enabled?'Looks up current information when relevant.':'Off: replies won’t check the web.'));
 }
 function safeSources(rows){
  if(!Array.isArray(rows))return [];
