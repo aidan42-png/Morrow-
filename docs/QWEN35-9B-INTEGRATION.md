@@ -30,15 +30,18 @@ The browser's bundled Wllama/WASM path is not a safe substitute for this model: 
 
 - `models/qwen35-9b.json`: pinned model URLs, file names, quantization and SHA-256 digests.
 - `android/reconstructed/Qwen9BFiles.java`: standalone Android downloader with resume and integrity verification. It now exposes the `model()`, `vision()`, `ready()`, and `unsupported()` method contract expected by the native engine.
-- `recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali`: isolated clone of the existing native engine profile, redirected to `Qwen9BFiles` and a distinct `morrow-qwen-9b` server alias. This is staged integration source; it is not yet wired into `MainActivity` or included in a rebuilt APK.
+- `recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali`: isolated clone of the existing native engine profile, redirected to `Qwen9BFiles` and a distinct `morrow-qwen-9b` server alias. It uses a reduced 2048-token context, 128 batch, 64 micro-batch, and 256 image-token limit as a conservative initial profile.
+- `recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali` and `MainActivity$Bridge.smali`: separate 9B engine lifecycle and JavaScript bridge methods are now staged.
+- `recovered/web/decoded/apk/assets/web/app.js` and `index.html`: a distinct 9B model picker entry, chat route, and Settings download/status/delete card are staged.
+- `.github/workflows/build-morrow-qwen9b.yml`: rebuilds the original APK, compiles the Java model manager into `classes2.dex`, assembles the smali integration, signs the APK, and packages the output. It also runs `node --check` on the web app.
 - `web/qwen35-9b-bridge.js`: guarded adapter for a future native bridge. It requires distinct `qwen9BStatus`, `downloadQwen9B`, `deleteQwen9B`, `askQwen9B`, and `qwen9BResult` methods. It deliberately does not alias 9B requests to the existing 4B methods.
 
 ## Remaining native integration
 
 The Java downloader and web adapter are source components, not yet wired into the compiled APK. The following native changes are still required before 9B can run in Morrow:
 
-1. Add a separate `Qwen9BFiles` instance to `MainActivity` and expose the five 9B-specific bridge methods listed above.
-2. Compile the Java downloader into a secondary DEX (or equivalent smali) and include the isolated `Qwen9BEngine` profile in the APK build. The engine clone has the expected file-manager method contract, but still needs build-time and runtime validation.
+1. Complete the build workflow and verify that the rebuilt APK assembles, signs, and contains both DEX files.
+2. Test actual model downloads, Qwen 9B startup, text generation, and image understanding on a physical device. Structural build success does not prove device runtime compatibility or performance.
 3. Add a 9B Settings card and Chat picker option in the actual web app source, and route prompts and images to the matching native engine.
 4. Validate model download, pause/resume, SHA-256 verification, text generation, photo analysis, model switching, low-storage handling, and low-memory handling on a real ARM64 Android device.
 
