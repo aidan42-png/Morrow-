@@ -342,7 +342,7 @@ async function runQwen(messages,evidence=''){
  throw Error('Qwen took too long. Try a smaller photo or a shorter message.');
 }
 function isCurrentDateQuestion(text,hasImage){
- return !hasImage && /\\b(?:what(?:'s| is)\\s+(?:the\\s+)?(?:date|day)|what\\s+day\\s+is\\s+it|what(?:'s| is)\\s+today(?:'s)?\\s+date|today(?:'s)?\\s+date|current\\s+date|date\\s+today|what\\s+date\\s+is\\s+it|tell\\s+me\\s+the\\s+date)\\b/i.test((text||'').trim());
+ return !hasImage && /\b(?:what(?:'s| is)\s+(?:the\s+)?(?:date|day)|what\s+day\s+is\s+it|what(?:'s| is)\s+today(?:'s)?\s+date|today(?:'s)?\s+date|current\s+date|date\s+today|what\s+date\s+is\s+it|tell\s+me\s+the\s+date)\b/i.test((text||'').trim());
 }
 async function runChat(){
  if(busyChat||!active||active.messages.at(-1)?.role!=='user')return;
@@ -363,7 +363,7 @@ async function runChat(){
    const latest=messages.at(-1), query=latest.text.trim().slice(0,1000);
    let research=null;
    if(useWeb&&query&&!(latest.image&&query==='Describe this image.'))research=await api('lookup',{query});
-   answer={text:await (mode==='qwen9b'?runQwen9B(messages,typeof research?.evidence==='string'?research.evidence.slice(0,1600):''):runQwen(messages,typeof research?.evidence==='string'?research.evidence.slice(0,1600):'')),model:(mode==='qwen9b'?qwen9BLabel:qwenLabel)+' · On-device',
+   answer={text:await (mode==='qwen9b'?runQwen9B(messages,typeof research?.evidence==='string'?research.evidence.slice(0,4000):''):runQwen(messages,typeof research?.evidence==='string'?research.evidence.slice(0,1600):'')),model:(mode==='qwen9b'?qwen9BLabel:qwenLabel)+' · On-device',
     web:research?.web||{state:useWeb?'not_used':navigator.onLine?'off':'offline'}};
   }else if(mode==='local'||(!unified&&mode==='auto'&&(local||native)&&(!navigator.onLine||!cloud)&&!messages.at(-1).image)){
    if(messages.at(-1).image)throw Error('The small text model can’t see photos. Choose Qwen 4B or Cloud AI.');
