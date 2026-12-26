@@ -21,7 +21,7 @@ public final class PerplexityComputer {
   private static final String REGISTER = "https://www.perplexity.ai/rest/computer/mcp/register";
   private static final ExecutorService IO = Executors.newSingleThreadExecutor();
   private static volatile String accessToken = "";
-  private static volatile String result = "{\"state\":\"idle\"}";
+  private static volatile String result = "{\\"state\\":\\"idle\\"}";
   private static volatile String state = "idle";
   private static volatile String error = "";
   private static volatile boolean busy = false;
@@ -30,6 +30,9 @@ public final class PerplexityComputer {
 
   public static void connect(final Activity activity) {
     if (busy) return;
+    // A switch must discard the old app credential before starting a fresh OAuth flow.
+    accessToken = "";
+    lastSession = "";
     busy = true; state = "connecting"; error = ""; publish();
     IO.execute(() -> {
       try {
@@ -49,9 +52,11 @@ public final class PerplexityComputer {
         JSONObject client = requestJson(REGISTER, "POST", reg, null);
         String clientId = client.optString("client_id", "");
         if (clientId.isEmpty()) throw new IOException("Perplexity did not return an OAuth client ID.");
+        // Request both an explicit account choice and fresh authentication. Some browser sessions
+        // otherwise silently reuse the account that was previously signed in.
         String url = AUTH + "?response_type=code&client_id=" + enc(clientId) +
           "&redirect_uri=" + enc(redirect) + "&scope=" + enc("asi:query") + "&resource=" + enc(MCP) +
-          "&state=" + enc(oauthState) + "&prompt=select_account&code_challenge=" + enc(challenge) +
+          "&state=" + enc(oauthState) + "&prompt=" + enc("select_account login") + "&max_age=0&code_challenge=" + enc(challenge) +
           "&code_challenge_method=S256";
         activity.runOnUiThread(() -> {
           try { activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
@@ -71,7 +76,7 @@ public final class PerplexityComputer {
           : "Perplexity sign-in was not completed. You can close this page.";
         byte[] body = ("<html><meta name='viewport' content='width=device-width'><body style='font-family:sans-serif;padding:2em'><h2>"+page+"</h2></body></html>").getBytes(StandardCharsets.UTF_8);
         OutputStream out = socket.getOutputStream();
-        out.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: "+body.length+"\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        out.write(("HTTP/1.1 200 OK\\r\\nContent-Type: text/html; charset=utf-8\\r\\nContent-Length: "+body.length+"\\r\\nConnection: close\\r\\n\\r\\n").getBytes(StandardCharsets.UTF_8));
         out.write(body); out.flush(); socket.close(); server.close();
         if (oauthError != null) throw new IOException("Perplexity sign-in: " + oauthError);
         if (code == null || !oauthState.equals(returnedState)) throw new IOException("Sign-in callback was invalid or expired.");
@@ -89,7 +94,7 @@ public final class PerplexityComputer {
   public static boolean search(String query) {
     if (busy) return false;
     if (accessToken.isEmpty()) { fail("Connect your Perplexity account in Settings first."); return false; }
-    busy = true; state = "searching"; error = ""; result = "{\"state\":\"working\"}"; publish();
+    busy = true; state = "searching"; error = ""; result = "{\\"state\\":\\"working\\"}"; publish();
     IO.execute(() -> {
       try {
         JSONObject init = new JSONObject().put("jsonrpc","2.0").put("id",1).put("method","initialize")
@@ -110,7 +115,7 @@ public final class PerplexityComputer {
         String text = "";
         if (rpc != null) {
           JSONArray content = rpc.optJSONArray("content");
-          if (content != null) for (int i=0;i<content.length();i++) text += content.optJSONObject(i).optString("text","") + "\n";
+          if (content != null) for (int i=0;i<content.length();i++) text += content.optJSONObject(i).optString("text","") + "\\n";
           if (text.isEmpty() && rpc.has("structuredContent")) text = rpc.optJSONObject("structuredContent").toString();
           if (rpc.optBoolean("isError")) throw new IOException(text.isEmpty() ? "Perplexity search failed." : text);
         }
@@ -119,7 +124,7 @@ public final class PerplexityComputer {
         state = "connected";
       } catch (Exception e) {
         error = e.getMessage() == null ? e.toString() : e.getMessage();
-        result = "{\"state\":\"error\",\"error\":" + JSONObject.quote(error) + "}";
+        result = "{\\"state\\":\\"error\\",\\"error\\":" + JSONObject.quote(error) + "}";
         state = accessToken.isEmpty() ? "disconnected" : "connected";
       } finally { busy = false; publish(); }
     });
@@ -130,12 +135,12 @@ public final class PerplexityComputer {
   public static String result() { return result; }
   public static String status() { return state; }
   private static void publish() {
-    if ("connecting".equals(state)) result = "{\"state\":\"connecting\"}";
+    if ("connecting".equals(state)) result = "{\\"state\\":\\"connecting\\"}";
   }
   private static void fail(String message) {
     error = message == null ? "Unknown Perplexity connection error." : message;
     state = "error"; busy = false;
-    result = "{\"state\":\"error\",\"error\":" + JSONObject.quote(error) + "}";
+    result = "{\\"state\\":\\"error\\",\\"error\\":" + JSONObject.quote(error) + "}";
   }
   private static byte[] randomBytes(int n) { byte[] b=new byte[n]; new SecureRandom().nextBytes(b); return b; }
   private static String b64(byte[] b) { return Base64.encodeToString(b, Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING); }
@@ -157,9 +162,9 @@ public final class PerplexityComputer {
     c.disconnect();
     if(status==401){accessToken="";throw new IOException("Perplexity sign-in expired. Reconnect in Settings.");}
     if(status>=400)throw new IOException("Perplexity MCP returned HTTP "+status+": "+raw);
-    if(raw.startsWith("event:") || raw.contains("\ndata:")) {
+    if(raw.startsWith("event:") || raw.contains("\\ndata:")) {
       String dataLine="";
-      for(String line:raw.split("\\r?\\n")) if(line.startsWith("data:")) dataLine=line.substring(5).trim();
+      for(String line:raw.split("\\\\r?\\\\n")) if(line.startsWith("data:")) dataLine=line.substring(5).trim();
       raw=dataLine;
     }
     if(raw.isEmpty())return new JSONObject();
