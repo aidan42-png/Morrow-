@@ -1505,11 +1505,13 @@
 
     move-result-object v0
 
+    move-object v1, v0
+
     invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
 
     move-result v0
 
-    if-eqz v0, :goto_0
+    if-eqz v0, :cond_unsupported
 
     iget-object v0, p0, Lstudio/morrow/workspace/Qwen9BEngine;->files:Lstudio/morrow/workspace/Qwen9BFiles;
 
@@ -1575,6 +1577,21 @@
     return v0
 
     .line 35
+    :cond_unsupported
+    const-string v0, "error"
+
+    invoke-static {v0, v1}, Lstudio/morrow/workspace/Qwen9BEngine;->state(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    iput-object v0, p0, Lstudio/morrow/workspace/Qwen9BEngine;->result:Ljava/lang/String;
+
+    monitor-exit p0
+
+    const/4 p1, 0x1
+
+    return p1
+
     :cond_1
     :goto_0
     monitor-exit p0
