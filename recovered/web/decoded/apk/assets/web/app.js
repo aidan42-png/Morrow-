@@ -18,7 +18,7 @@ const qwen9BLabel='Qwen 3.5 9B';
 let endpoint = read('endpoint', ''), access = '', checked = false, cloud = false, local = null, localName = '', installEvent;
 let tab = 'chat', model = read('model', native?'local':'auto'), modelBusy = false, active = null, attachment = null, draft = '', chatError = '', busyChat = false;
 let chats = read('chats', []);
-let liveWeb=read('web',true), qwenWeb=read('qwenWeb',false), webAvailable=null, lookupAvailable=null, workingWeb=false, workingLocal='', needsCloudSignIn=false;
+let liveWeb=read('web',true), qwenWeb=read('qwenWeb',true), webAvailable=null, lookupAvailable=null, workingWeb=false, workingLocal='', needsCloudSignIn=false;
 const imageStates = { generate:{prompt:'', ratio:'1:1'}, edit:{prompt:'', mode:'ai', brightness:100, contrast:100, saturation:100, rotation:0} };
 const titles = {chat:'Chat',generate:'Generate image',edit:'Edit image'};
 const remember = () => store('chats', chats.slice(0,20).map(c=>({...c,messages:c.messages.slice(-32).map(({image, ...m})=>({...m, lostImage:!!image||m.lostImage}))})));
