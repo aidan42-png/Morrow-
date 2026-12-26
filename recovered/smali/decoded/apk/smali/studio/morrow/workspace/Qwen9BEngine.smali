@@ -1509,7 +1509,7 @@
 
     move-result v0
 
-    if-nez v0, :goto_0
+    if-eqz v0, :goto_0
 
     iget-object v0, p0, Lstudio/morrow/workspace/Qwen9BEngine;->files:Lstudio/morrow/workspace/Qwen9BFiles;
 
