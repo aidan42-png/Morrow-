@@ -170,10 +170,26 @@ public final class Qwen9BFiles {
         if (manager == null) return "Could not check available memory before starting Qwen 9B.";
         android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
         manager.getMemoryInfo(info);
-        if (info.lowMemory || info.availMem < 5_000_000_000L) {
+        if (info.lowMemory) {
             return "Qwen 9B was stopped before startup because Android reports less than 5 GB of available RAM. Close other apps and try again.";
         }
         return "";
+    }
+
+    /** Returns the tail of the native server log for an actionable inference error. */
+    public String nativeDiagnostics() {
+        File log = new File(context.getCacheDir(), "qwen9b-native.log");
+        if (!log.isFile()) return "";
+        try (RandomAccessFile input = new RandomAccessFile(log, "r")) {
+            long length = input.length();
+            long start = Math.max(0L, length - 6000L);
+            input.seek(start);
+            byte[] bytes = new byte[(int) (length - start)];
+            input.readFully(bytes);
+            return new String(bytes, java.nio.charset.StandardCharsets.UTF_8).trim();
+        } catch (Exception e) {
+            return "Could not read native log: " + e.getMessage();
+        }
     }
 
     private boolean isInstalled() {
