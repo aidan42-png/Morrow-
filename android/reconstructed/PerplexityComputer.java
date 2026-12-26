@@ -135,8 +135,7 @@ public final class PerplexityComputer {
   private static void fail(String message) {
     error = message == null ? "Unknown Perplexity connection error." : message;
     state = "error"; busy = false;
-    try { result = new JSONObject().put("state","error").put("error",error).toString(); }
-        catch (Exception ignored) { result = "{\"state\":\"error\"}"; }
+    result = "{\"state\":\"error\",\"error\":" + JSONObject.quote(error) + "}";
   }
   private static byte[] randomBytes(int n) { byte[] b=new byte[n]; new SecureRandom().nextBytes(b); return b; }
   private static String b64(byte[] b) { return Base64.encodeToString(b, Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING); }
