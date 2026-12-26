@@ -50,7 +50,7 @@ public final class PerplexityComputer {
         String clientId = client.optString("client_id", "");
         if (clientId.isEmpty()) throw new IOException("Perplexity did not return an OAuth client ID.");
         String url = AUTH + "?response_type=code&client_id=" + enc(clientId) +
-          "&redirect_uri=" + enc(redirect) + "&scope=" + enc("asi:query") +
+          "&redirect_uri=" + enc(redirect) + "&scope=" + enc("asi:query") + "&resource=" + enc(MCP) +
           "&state=" + enc(oauthState) + "&code_challenge=" + enc(challenge) +
           "&code_challenge_method=S256";
         activity.runOnUiThread(() -> {
@@ -76,7 +76,7 @@ public final class PerplexityComputer {
         if (oauthError != null) throw new IOException("Perplexity sign-in: " + oauthError);
         if (code == null || !oauthState.equals(returnedState)) throw new IOException("Sign-in callback was invalid or expired.");
         JSONObject tokenBody = new JSONObject();
-        tokenBody.put("grant_type", "authorization_code"); tokenBody.put("client_id", clientId);
+        tokenBody.put("grant_type", "authorization_code"); tokenBody.put("client_id", clientId); tokenBody.put("resource", MCP);
         tokenBody.put("code", code); tokenBody.put("redirect_uri", redirect); tokenBody.put("code_verifier", verifier);
         JSONObject token = requestForm(TOKEN, tokenBody);
         accessToken = token.optString("access_token", "");
