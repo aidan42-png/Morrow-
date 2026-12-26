@@ -18,7 +18,7 @@ on:
       - 'recovered/web/decoded/apk/assets/web/index.html'
       - '.github/workflows/build-morrow-qwen9b.yml'
 
- # Qwen 9B startup now preflights available RAM and uses a smaller runtime profile.
+ # Qwen 9B compatibility branch corrected; native diagnostics retained and original runtime profile restored.
 permissions:
   contents: read
 
