@@ -1526,9 +1526,9 @@
     .line 37
     new-instance v1, Ljava/lang/Thread;
 
-    new-instance v2, Lstudio/morrow/workspace/Qwen9BEngine$$ExternalSyntheticLambda0;
+    new-instance v2, Lstudio/morrow/workspace/Qwen9BEngine$1;
 
-    invoke-direct {v2, p0, p1}, Lstudio/morrow/workspace/Qwen9BEngine$$ExternalSyntheticLambda0;-><init>(Lstudio/morrow/workspace/Qwen9BEngine;Ljava/lang/String;)V
+    invoke-direct {v2, p0, p1}, Lstudio/morrow/workspace/Qwen9BEngine$1;-><init>(Lstudio/morrow/workspace/Qwen9BEngine;Ljava/lang/String;)V
 
     const-string p1, "Morrow Qwen inference"
 
