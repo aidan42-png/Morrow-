@@ -341,9 +341,12 @@ async function runQwen(messages,evidence=''){
  }
  throw Error('Qwen took too long. Try a smaller photo or a shorter message.');
 }
+function isCurrentDateQuestion(text,hasImage){
+ return !hasImage && /\\b(?:what(?:'s| is)\\s+(?:the\\s+)?(?:date|day)|what\\s+day\\s+is\\s+it|what(?:'s| is)\\s+today(?:'s)?\\s+date|today(?:'s)?\\s+date|current\\s+date|date\\s+today|what\\s+date\\s+is\\s+it|tell\\s+me\\s+the\\s+date)\\b/i.test((text||'').trim());
+}
 async function runChat(){
  if(busyChat||!active||active.messages.at(-1)?.role!=='user')return;
- const convo=active, mode=model, useWeb=webEnabled()&&!webBlock(), lane=cloudRoute(mode)?'cloud':'local';
+ const convo=active, mode=model, latestMessage=active.messages.at(-1), asksDate=isCurrentDateQuestion(latestMessage?.text,!!latestMessage?.image), useWeb=webEnabled()&&!webBlock()&&!asksDate, lane=cloudRoute(mode)?'cloud':'local';
  if(unified&&convo.messages.at(-1).lane!==lane){chatError='Pick the original online or offline mode to retry. To send it to a different mode, enter it as a new message.';chatView();return;}
  workingWeb=useWeb;workingLocal=['qwen','qwen9b'].includes(mode)?(useWeb?'Checking the web for Qwen…':mode==='qwen9b'?'Starting Qwen 9B on this device…':'Starting Qwen 4B on this device…'):'';busyChat=true;chatError='';needsCloudSignIn=false;chatView();
  if(tab==='chat') requestAnimationFrame(()=>$('#chat-form')?.scrollIntoView({block:'nearest'}));
@@ -352,9 +355,7 @@ async function runChat(){
   const imageIndex=messages.findLastIndex(m=>m.image);
   for(let i=0;i<messages.length;i++)if(i!==imageIndex&&messages[i].image)messages[i]={...messages[i],image:undefined,text:messages[i].text+' [Image attached earlier]'};
   let answer;
-  const latestText=(messages.at(-1)?.text||'').trim();
-  const asksCurrentDate=!messages.at(-1)?.image && /\\b(?:what(?:'s| is)\\s+(?:the\\s+)?(?:date|day)|what\\s+day\\s+is\\s+it|what(?:'s| is)\\s+today(?:'s)?\\s+date|today(?:'s)?\\s+date|current\\s+date|date\\s+today|what\\s+date\\s+is\\s+it|tell\\s+me\\s+the\\s+date)\\b/i.test(latestText);
-  if(asksCurrentDate){
+  if(asksDate){
    const now=new Date();
    const dateText=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now);
    answer={text:'Today is '+dateText+'.',model:(mode==='qwen'||mode==='qwen9b'?(mode==='qwen9b'?qwen9BLabel:qwenLabel)+' · On-device':'Morrow · Device date'),web:{state:'not_used'}};
