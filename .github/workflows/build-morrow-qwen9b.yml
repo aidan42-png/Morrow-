@@ -84,7 +84,7 @@ jobs:
           grep -q 'Qwen9BEngine' "$target/MainActivity.smali"
           grep -q 'qwen9b-card' build/decoded/assets/web/index.html
           grep -q 'runQwen9B' build/decoded/assets/web/app.js
-          grep -q 'perplexityConnect' "$target/MainActivity\\$Bridge.smali"
+          grep -q 'perplexityConnect' "$target/MainActivity\$Bridge.smali"
 
       - name: Compile the separate 9B model manager into a secondary DEX
         run: |
