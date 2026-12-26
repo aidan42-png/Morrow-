@@ -119,7 +119,7 @@ public final class MorrowWebSearch {
     Matcher blocks = p.matcher(html);
     while (blocks.find() && out.length()<7) {
       String block = blocks.group(1);
-      Matcher a = Pattern.compile("(?is)<h2[^>]*>\\\\s*<a[^>]*href=\\\"(https?://[^\\\"]+)\\\"[^>]*>(.*?)</a>").matcher(block);
+      Matcher a = Pattern.compile("(?is)<h2[^>]*>\\s*<a[^>]*href=\\\"(https?://[^\\\"]+)\\\"[^>]*>(.*?)</a>").matcher(block);
       if (!a.find()) continue;
       String title = clean(a.group(2));
       Matcher sn = Pattern.compile("(?is)<p[^>]*>(.*?)</p>").matcher(block);
