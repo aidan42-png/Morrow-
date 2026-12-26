@@ -66,7 +66,8 @@ public final class MorrowWebSearch {
           .put("evidence",evidence.toString()).put("sources",sources).toString();
       } catch (Exception e) {
         String message = e.getMessage() == null ? "Web search failed." : e.getMessage();
-        result = new JSONObject().put("state","error").put("error",message).toString();
+        try { result = new JSONObject().put("state","error").put("error",message).toString(); }
+        catch (Exception ignored) { result = "{\\"state\\":\\"error\\",\\"error\\":\\"Web search failed.\\"}"; }
       } finally { busy = false; }
     });
     return true;
