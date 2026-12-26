@@ -163,6 +163,19 @@ public final class Qwen9BFiles {
         return "";
     }
 
+    /** Prevent a 9B inference launch when Android reports critically low free RAM. */
+    public String runtimeMemoryWarning() {
+        android.app.ActivityManager manager =
+            (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        if (manager == null) return "Could not check available memory before starting Qwen 9B.";
+        android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(info);
+        if (info.lowMemory || info.availMem < 5_000_000_000L) {
+            return "Qwen 9B was stopped before startup because Android reports less than 5 GB of available RAM. Close other apps and try again.";
+        }
+        return "";
+    }
+
     private boolean isInstalled() {
         File model = modelFile();
         File vision = visionFile();
