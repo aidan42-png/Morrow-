@@ -16,6 +16,7 @@
 
 # instance fields
 .field final synthetic this$0:Lstudio/morrow/workspace/MainActivity;
+.field private lastQwen9BError:Ljava/lang/String;
 
 
 # direct methods
@@ -270,15 +271,38 @@
 .end method
 
 .method public askQwen9B(Ljava/lang/String;)Z
-    .locals 1
+    .locals 2
     .annotation runtime Landroid/webkit/JavascriptInterface;
     .end annotation
+    :try_start_qwen9b
     iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
     invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$1000(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BEngine;
     move-result-object v0
     invoke-virtual {v0, p1}, Lstudio/morrow/workspace/Qwen9BEngine;->ask(Ljava/lang/String;)Z
     move-result p1
+    const-string v0, ""
+    iput-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->lastQwen9BError:Ljava/lang/String;
     return p1
+    :try_end_qwen9b
+    .catch Ljava/lang/Throwable; {:try_start_qwen9b .. :try_end_qwen9b} :catch_qwen9b
+    :catch_qwen9b
+    move-exception v0
+    invoke-virtual {v0}, Ljava/lang/Throwable;->toString()Ljava/lang/String;
+    move-result-object v1
+    iput-object v1, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->lastQwen9BError:Ljava/lang/String;
+    const/4 p1, 0x0
+    return p1
+.end method
+
+.method public qwen9BLastError()Ljava/lang/String;
+    .locals 1
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->lastQwen9BError:Ljava/lang/String;
+    if-nez v0, :ready_qwen9b_error
+    const-string v0, ""
+    :ready_qwen9b_error
+    return-object v0
 .end method
 
 .method public qwen9BResult()Ljava/lang/String;
