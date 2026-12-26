@@ -24,7 +24,7 @@ const titles = {chat:'Chat',generate:'Generate image',edit:'Edit image'};
 const remember = () => store('chats', chats.slice(0,20).map(c=>({...c,messages:c.messages.slice(-32).map(({image, ...m})=>({...m, lostImage:!!image||m.lostImage}))})));
 function base() { if (endpoint) return endpoint; if (!builtin.startsWith('__PORT_')) return builtin.replace(/\/$/,''); if (!native&&window.self===window.top) return ''; return null; }
 async function api(path, body) {
- if(unified&&!endpoint&&path==='lookup')return nativePerplexity(body?.query||'');
+ if(unified&&!endpoint&&path==='lookup')return nativeFallbackSearch(body?.query||'');
  if(unified&&!endpoint&&path==='chat')return nativeCloud(path,body);
  const host=base(); if (host === null) throw Error('Cloud is not connected. Add a Morrow server in Settings.');
  const headers = body ? {'Content-Type':'application/json'} : {};
@@ -47,6 +47,19 @@ async function nativeCloud(path,body){
   await new Promise(resolve=>setTimeout(resolve,450));
  }
  throw Error('Cloud AI took too long. Retry in a moment.');
+}
+async function nativeFallbackSearch(query){
+ if(!navigator.onLine)throw Error('You’re offline. Turn Live Web off to continue with local Qwen.');
+ if(!native?.searchWeb||!native?.searchWebResult)throw Error('No-key web search is unavailable in this build.');
+ if(!native.searchWeb(query)){const first=JSON.parse(native.searchWebResult()||'{}');throw Error(first.error||'Web search is busy. Try again.');}
+ const until=Date.now()+55000;
+ while(Date.now()<until){
+  const r=JSON.parse(native.searchWebResult()||'{}');
+  if(r.state==='done')return {evidence:r.evidence||'',web:{state:'done',provider:r.provider||'No-key web search',sources:r.sources||[]}};
+  if(r.state==='error')throw Error(r.error||'Web search failed.');
+  await new Promise(resolve=>setTimeout(resolve,450));
+ }
+ throw Error('Web search took too long. Try again.');
 }
 async function nativePerplexity(query){
  if(!navigator.onLine)throw Error('You’re offline. Turn Live Web off to continue with local Qwen.');
