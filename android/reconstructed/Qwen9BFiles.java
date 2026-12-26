@@ -157,8 +157,9 @@ public final class Qwen9BFiles {
         if (manager == null) return "Could not check device memory for Qwen 3.5 9B.";
         android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
         manager.getMemoryInfo(info);
-        if (info.totalMem < 12_000_000_000L)
-            return "Qwen 3.5 9B needs a device with at least 12 GB of RAM. Use Cloud AI or Qwen 4B.";
+        // Android may exclude firmware-reserved memory on some 12 GB-class phones.
+        if (info.totalMem < 10_000_000_000L)
+            return "Qwen 3.5 9B requires a phone in the 12 GB RAM class. Android reports less than 10 GB on this device. Use Cloud AI or Qwen 4B.";
         return "";
     }
 
