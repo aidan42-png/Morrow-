@@ -51,12 +51,11 @@ jobs:
 
       - name: Download original APK and current integration sources
         env:
-          SOURCE_BRANCH: work/qwen-3.5-9b
         run: |
           set -euo pipefail
           mkdir -p input source build
           curl -fL --retry 3 "https://github.com/aidan42-png/Morrow-/releases/download/V1.0/Morrow-Studio.apk" -o input/Morrow-Studio.apk
-          base="https://raw.githubusercontent.com/aidan42-png/Morrow-/$SOURCE_BRANCH"
+          base="https://raw.githubusercontent.com/aidan42-png/Morrow-/$GITHUB_SHA"
           fetch() { curl -fL --retry 3 "$base/$1" -o "$2"; }
           fetch "android/reconstructed/Qwen9BFiles.java" "source/Qwen9BFiles.java"
           fetch "android/reconstructed/PerplexityComputer.java" "source/PerplexityComputer.java"
