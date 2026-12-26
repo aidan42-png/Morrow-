@@ -50,7 +50,6 @@ jobs:
           sudo chmod +x /usr/local/bin/apktool
 
       - name: Download original APK and current integration sources
-        env:
         run: |
           set -euo pipefail
           mkdir -p input source build
