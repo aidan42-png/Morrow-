@@ -93,7 +93,7 @@ public final class MorrowWebSearch {
   private static JSONArray duckDuckGo(String query) throws Exception {
     String html = get("https://html.duckduckgo.com/html/?q=" + enc(query));
     JSONArray out = new JSONArray();
-    Pattern p = Pattern.compile("(?is)<a[^>]*class=[\"'][^\\"']*result__a[^\\"']*[\"'][^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>");
+    Pattern p = Pattern.compile("(?is)<a[^>]*class=\\\"[^\\\"]*result__a[^\\\"]*\\\"[^>]*href=\\\"([^\\\"]+)\\\"[^>]*>(.*?)</a>");
     Matcher m = p.matcher(html);
     while (m.find() && out.length()<7) {
       String link = decode(m.group(1));
@@ -115,11 +115,11 @@ public final class MorrowWebSearch {
   private static JSONArray bing(String query) throws Exception {
     String html = get("https://www.bing.com/search?q=" + enc(query));
     JSONArray out = new JSONArray();
-    Pattern p = Pattern.compile("(?is)<li[^>]*class=[\"'][^\\"']*b_algo[^\\"']*[\"'][^>]*>(.*?)</li>");
+    Pattern p = Pattern.compile("(?is)<li[^>]*class=\\\"[^\\\"]*b_algo[^\\\"]*\\\"[^>]*>(.*?)</li>");
     Matcher blocks = p.matcher(html);
     while (blocks.find() && out.length()<7) {
       String block = blocks.group(1);
-      Matcher a = Pattern.compile("(?is)<h2[^>]*>\\s*<a[^>]*href=[\"'](https?://[^\"']+)[\"'][^>]*>(.*?)</a>").matcher(block);
+      Matcher a = Pattern.compile("(?is)<h2[^>]*>\\\\s*<a[^>]*href=\\\"(https?://[^\\\"]+)\\\"[^>]*>(.*?)</a>").matcher(block);
       if (!a.find()) continue;
       String title = clean(a.group(2));
       Matcher sn = Pattern.compile("(?is)<p[^>]*>(.*?)</p>").matcher(block);
