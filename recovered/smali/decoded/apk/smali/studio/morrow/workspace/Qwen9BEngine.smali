@@ -1169,15 +1169,15 @@
 
     const-string v24, "-c"
 
-    const-string v25, "512"
+    const-string v25, "1024"
 
     const-string v26, "-b"
 
-    const-string v27, "32"
+    const-string v27, "64"
 
     const-string v28, "-ub"
 
-    const-string v29, "8"
+    const-string v29, "16"
 
     const-string v30, "-t"
 
@@ -1210,7 +1210,7 @@
 
     const-string v32, "--image-max-tokens"
 
-    const-string v33, "64"
+    const-string v33, "128"
 
     const-string v34, "--sleep-idle-seconds"
 
@@ -1262,9 +1262,15 @@
     .line 111
     new-instance v0, Ljava/io/File;
 
-    const-string v2, "/dev/null"
+    iget-object v2, v1, Lstudio/morrow/workspace/Qwen9BEngine;->app:Landroid/content/Context;
 
-    invoke-direct {v0, v2}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+    invoke-virtual {v2}, Landroid/content/Context;->getCacheDir()Ljava/io/File;
+
+    move-result-object v2
+
+    const-string v4, "qwen9b-native.log"
+
+    invoke-direct {v0, v2, v4}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
     invoke-virtual {v3, v0}, Ljava/lang/ProcessBuilder;->redirectOutput(Ljava/io/File;)Ljava/lang/ProcessBuilder;
 
