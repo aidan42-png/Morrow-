@@ -137,7 +137,7 @@ public final class MorrowWebSearch {
   private static JSONArray google(String query) throws Exception {
     String html = get("https://www.google.com/search?q=" + enc(query) + "&num=10");
     JSONArray out = new JSONArray();
-    Pattern p = Pattern.compile("(?is)<a[^>]*href=\\\"(https?://[^\\\"]+)\\\"[^>]*>\\\\s*<h3[^>]*>(.*?)</h3>");
+    Pattern p = Pattern.compile("(?is)<a[^>]*href=\\\"(https?://[^\\\"]+)\\\"[^>]*>\\s*<h3[^>]*>(.*?)</h3>");
     Matcher m = p.matcher(html);
     while (m.find() && out.length()<7) {
       String link = decode(m.group(1));
