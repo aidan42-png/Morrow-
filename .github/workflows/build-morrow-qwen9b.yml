@@ -7,6 +7,7 @@ on:
       - work/qwen-3.5-9b
     paths:
       - 'android/reconstructed/Qwen9BFiles.java'
+      - 'android/reconstructed/PerplexityComputer.java'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity$Bridge.smali'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali'
@@ -56,6 +57,7 @@ jobs:
           base="https://raw.githubusercontent.com/aidan42-png/Morrow-/$SOURCE_BRANCH"
           fetch() { curl -fL --retry 3 "$base/$1" -o "$2"; }
           fetch "android/reconstructed/Qwen9BFiles.java" "source/Qwen9BFiles.java"
+          fetch "android/reconstructed/PerplexityComputer.java" "source/PerplexityComputer.java"
           fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali" "source/MainActivity.smali"
           fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity%24Bridge.smali" "source/MainActivity-Bridge.smali"
           fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali" "source/Qwen9BEngine.smali"
@@ -82,6 +84,7 @@ jobs:
           grep -q 'Qwen9BEngine' "$target/MainActivity.smali"
           grep -q 'qwen9b-card' build/decoded/assets/web/index.html
           grep -q 'runQwen9B' build/decoded/assets/web/app.js
+          grep -q 'perplexityConnect' "$target/MainActivity\\$Bridge.smali"
 
       - name: Compile the separate 9B model manager into a secondary DEX
         run: |
@@ -89,7 +92,7 @@ jobs:
           mkdir -p build/classes build/dex
           javac -source 8 -target 8 -Xlint:-options \
             -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
-            -d build/classes source/Qwen9BFiles.java
+            -d build/classes source/Qwen9BFiles.java source/PerplexityComputer.java
           "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 28 \
             --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --output build/dex build/classes/studio/morrow/workspace/*.class
