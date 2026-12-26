@@ -223,7 +223,7 @@ async function imageFile(f){
 }
 function setupChat(){
  if(native?.askQwen){const option=document.createElement('option');option.value='qwen';option.textContent='Qwen 3.5 4B · On-device';$('#model-choice').append(option);}
- if(native?.askQwen9B){const option=document.createElement('option');option.value='qwen9b';option.textContent='Qwen 3.5 9B · On-device';$('#model-choice').append(option);}
+ if(native?.askQwen9B){const option=document.createElement('option');option.value='qwen9b';option.textContent='Qwen 3.5 9B · 4-bit (Q4_K_M) · On-device';$('#model-choice').append(option);}
  $('#prompt').value=draft; $('#model-choice').value=model;
  if(unified)$('#chat-foot').textContent='Qwen runs on your device. Its optional Live web lookup sends only the latest question text.';
  $('#prompt').oninput=e=>{draft=e.target.value;};
