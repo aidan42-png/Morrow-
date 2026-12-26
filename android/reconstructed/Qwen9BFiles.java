@@ -171,7 +171,7 @@ public final class Qwen9BFiles {
         android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
         manager.getMemoryInfo(info);
         if (info.lowMemory) {
-            return "Qwen 9B was stopped before startup because Android reports less than 5 GB of available RAM. Close other apps and try again.";
+            return "Qwen 9B was stopped before startup because Android reports critically low available memory. Close other apps and try again.";
         }
         return "";
     }
