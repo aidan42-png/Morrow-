@@ -1169,15 +1169,15 @@
 
     const-string v24, "-c"
 
-    const-string v25, "1024"
+    const-string v25, "512"
 
     const-string v26, "-b"
 
-    const-string v27, "64"
+    const-string v27, "32"
 
     const-string v28, "-ub"
 
-    const-string v29, "16"
+    const-string v29, "8"
 
     const-string v30, "-t"
 
@@ -1210,7 +1210,7 @@
 
     const-string v32, "--image-max-tokens"
 
-    const-string v33, "128"
+    const-string v33, "64"
 
     const-string v34, "--sleep-idle-seconds"
 
@@ -1503,9 +1503,33 @@
 
     move-result v0
 
+    if-nez v0, :goto_0
+
+    iget-object v0, p0, Lstudio/morrow/workspace/Qwen9BEngine;->files:Lstudio/morrow/workspace/Qwen9BFiles;
+
+    invoke-virtual {v0}, Lstudio/morrow/workspace/Qwen9BFiles;->runtimeMemoryWarning()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {v1}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v0
+
     if-nez v0, :cond_0
 
-    goto :goto_0
+    const-string v0, "error"
+
+    invoke-static {v0, v1}, Lstudio/morrow/workspace/Qwen9BEngine;->state(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v0
+
+    iput-object v0, p0, Lstudio/morrow/workspace/Qwen9BEngine;->result:Ljava/lang/String;
+
+    monitor-exit p0
+
+    const/4 p1, 0x1
+
+    return p1
 
     .line 36
     :cond_0
