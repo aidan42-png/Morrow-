@@ -54,7 +54,7 @@ public final class MorrowWebSearch {
           if (hits.length() > 0) provider = "Google";
         }
         if (hits.length() == 0) throw new IOException("The public search sources did not return results. Try again later.");
-        StringBuilder evidence = new StringBuilder("Live web search results (").append(provider).append("):\n");
+        StringBuilder evidence = new StringBuilder("LIVE WEB EVIDENCE from ").append(provider).append(". Retrieved for the current query; prefer these results over prior knowledge. For questions about a game played today, identify the final score and winner only if the returned results clearly confirm it. If results are stale, conflicting, incomplete, or do not confirm the final result, say that you cannot verify who won; do not guess.\n");
         JSONArray sources = new JSONArray();
         for (int i=0; i<hits.length() && i<7; i++) {
           JSONObject h = hits.optJSONObject(i);
