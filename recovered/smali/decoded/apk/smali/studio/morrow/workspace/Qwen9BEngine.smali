@@ -1750,7 +1750,7 @@
     .line 50
     if-eqz p1, :cond_1
 
-    const-string v0, "The model returned"
+    const-string v0, ""
 
     invoke-virtual {p1, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
 
