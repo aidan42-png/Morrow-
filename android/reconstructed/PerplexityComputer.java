@@ -120,7 +120,7 @@ public final class PerplexityComputer {
       } catch (Exception e) {
         error = e.getMessage() == null ? e.toString() : e.getMessage();
         try { result = new JSONObject().put("state","error").put("error",error).toString(); }
-        catch (Exception ignored) { result = "{\\"state\\":\\"error\\"}"; }
+        catch (Exception ignored) { result = "{\"state\":\"error\"}"; }
         state = accessToken.isEmpty() ? "disconnected" : "connected";
       } finally { busy = false; publish(); }
     });
@@ -137,7 +137,7 @@ public final class PerplexityComputer {
     error = message == null ? "Unknown Perplexity connection error." : message;
     state = "error"; busy = false;
     try { result = new JSONObject().put("state","error").put("error",error).toString(); }
-    catch (Exception ignored) { result = "{\"state\":\"error\"}"; }
+        catch (Exception ignored) { result = "{\"state\":\"error\"}"; }
   }
   private static byte[] randomBytes(int n) { byte[] b=new byte[n]; new SecureRandom().nextBytes(b); return b; }
   private static String b64(byte[] b) { return Base64.encodeToString(b, Base64.URL_SAFE|Base64.NO_WRAP|Base64.NO_PADDING); }
