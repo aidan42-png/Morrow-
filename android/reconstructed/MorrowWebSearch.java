@@ -30,26 +30,27 @@ public final class MorrowWebSearch {
     }
     busy = true;
     result = "{\"state\":\"working\"}";
+    final String searchQuery = prepareQuery(query);
     IO.execute(() -> {
       try {
         JSONArray hits = new JSONArray();
         String provider = "";
         for (String host : SEARX) {
           try {
-            hits = searx(host, query);
+            hits = searx(host, searchQuery);
             if (hits.length() > 0) { provider = "SearXNG"; break; }
           } catch (Exception ignored) {}
         }
         if (hits.length() == 0) {
-          hits = duckDuckGo(query);
+          hits = duckDuckGo(searchQuery);
           if (hits.length() > 0) provider = "DuckDuckGo";
         }
         if (hits.length() == 0) {
-          hits = bing(query);
+          hits = bing(searchQuery);
           if (hits.length() > 0) provider = "Bing";
         }
         if (hits.length() == 0) {
-          hits = google(query);
+          hits = google(searchQuery);
           if (hits.length() > 0) provider = "Google";
         }
         if (hits.length() == 0) throw new IOException("The public search sources did not return results. Try again later.");
@@ -79,8 +80,18 @@ public final class MorrowWebSearch {
 
   public static String result() { return result; }
 
+  private static String prepareQuery(String query) {
+    String q = query == null ? "" : query.trim();
+    String lower = q.toLowerCase(java.util.Locale.US);
+    boolean live = lower.matches("(?s).*\\b(today|tonight|right now|currently|latest|live|score|who won|final score)\\b.*");
+    boolean sports = lower.matches("(?s).*\\b(bears|nfl|nba|nhl|mlb|football|basketball|baseball|hockey|soccer|game|match|playoff|championship)\\b.*");
+    if (!live && !sports) return q;
+    String date = new java.text.SimpleDateFormat("MMMM d, yyyy", java.util.Locale.US).format(new java.util.Date());
+    return q + " " + date + (sports ? " latest game result final score" : " latest");
+  }
+
   private static JSONArray searx(String host, String query) throws Exception {
-    String url = host + "/search?q=" + enc(query) + "&format=json&categories=general";
+    String url = host + "/search?q=" + enc(query) + "&format=json&categories=general,news&time_range=day";
     JSONObject data = new JSONObject(get(url));
     JSONArray input = data.optJSONArray("results");
     JSONArray out = new JSONArray();
@@ -96,7 +107,7 @@ public final class MorrowWebSearch {
   }
 
   private static JSONArray duckDuckGo(String query) throws Exception {
-    String html = get("https://html.duckduckgo.com/html/?q=" + enc(query));
+    String html = get("https://html.duckduckgo.com/html/?q=" + enc(query) + "&df=d");
     JSONArray out = new JSONArray();
     Pattern p = Pattern.compile("(?is)<a[^>]*class=\\\"[^\\\"]*result__a[^\\\"]*\\\"[^>]*href=\\\"([^\\\"]+)\\\"[^>]*>(.*?)</a>");
     Matcher m = p.matcher(html);
@@ -118,7 +129,7 @@ public final class MorrowWebSearch {
   }
 
   private static JSONArray bing(String query) throws Exception {
-    String html = get("https://www.bing.com/search?q=" + enc(query));
+    String html = get("https://www.bing.com/search?q=" + enc(query) + "&qft=+filterui:recent1");
     JSONArray out = new JSONArray();
     Pattern p = Pattern.compile("(?is)<li[^>]*class=\\\"[^\\\"]*b_algo[^\\\"]*\\\"[^>]*>(.*?)</li>");
     Matcher blocks = p.matcher(html);
@@ -135,7 +146,7 @@ public final class MorrowWebSearch {
   }
 
   private static JSONArray google(String query) throws Exception {
-    String html = get("https://www.google.com/search?q=" + enc(query) + "&num=10");
+    String html = get("https://www.google.com/search?q=" + enc(query) + "&num=10&tbs=qdr:d");
     JSONArray out = new JSONArray();
     Pattern p = Pattern.compile("(?is)<a[^>]*href=\\\"(https?://[^\\\"]+)\\\"[^>]*>\\s*<h3[^>]*>(.*?)</h3>");
     Matcher m = p.matcher(html);
