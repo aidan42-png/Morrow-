@@ -119,7 +119,8 @@ public final class PerplexityComputer {
         state = "connected";
       } catch (Exception e) {
         error = e.getMessage() == null ? e.toString() : e.getMessage();
-        result = new JSONObject().put("state","error").put("error",error).toString();
+        try { result = new JSONObject().put("state","error").put("error",error).toString(); }
+        catch (Exception ignored) { result = "{\\"state\\":\\"error\\"}"; }
         state = accessToken.isEmpty() ? "disconnected" : "connected";
       } finally { busy = false; publish(); }
     });
