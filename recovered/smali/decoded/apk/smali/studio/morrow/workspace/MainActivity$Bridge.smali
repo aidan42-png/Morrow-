@@ -317,6 +317,25 @@
     return-object v0
 .end method
 
+
+.method public searchWeb(Ljava/lang/String;)Z
+    .locals 1
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+    invoke-static {p1}, Lstudio/morrow/workspace/MorrowWebSearch;->search(Ljava/lang/String;)Z
+    move-result v0
+    return v0
+.end method
+
+.method public searchWebResult()Ljava/lang/String;
+    .locals 1
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+    invoke-static {}, Lstudio/morrow/workspace/MorrowWebSearch;->result()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+
 .method public saveImage(Ljava/lang/String;Ljava/lang/String;)V
     .locals 1
     .annotation runtime Landroid/webkit/JavascriptInterface;
