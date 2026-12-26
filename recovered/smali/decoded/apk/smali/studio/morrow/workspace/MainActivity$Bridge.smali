@@ -346,3 +346,40 @@
 
     return-void
 .end method
+
+
+.method public perplexityConnect()V
+    .locals 1
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
+    invoke-static {v0}, Lstudio/morrow/workspace/PerplexityComputer;->connect(Landroid/app/Activity;)V
+    return-void
+.end method
+
+.method public perplexitySearch(Ljava/lang/String;)Z
+    .locals 0
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+    invoke-static {p1}, Lstudio/morrow/workspace/PerplexityComputer;->search(Ljava/lang/String;)Z
+    move-result p1
+    return p1
+.end method
+
+.method public perplexityResult()Ljava/lang/String;
+    .locals 1
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+    invoke-static {}, Lstudio/morrow/workspace/PerplexityComputer;->result()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+
+.method public perplexityStatus()Ljava/lang/String;
+    .locals 1
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+    invoke-static {}, Lstudio/morrow/workspace/PerplexityComputer;->status()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
