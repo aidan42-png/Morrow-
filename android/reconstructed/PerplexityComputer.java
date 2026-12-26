@@ -78,7 +78,7 @@ public final class PerplexityComputer {
         JSONObject tokenBody = new JSONObject();
         tokenBody.put("grant_type", "authorization_code"); tokenBody.put("client_id", clientId);
         tokenBody.put("code", code); tokenBody.put("redirect_uri", redirect); tokenBody.put("code_verifier", verifier);
-        JSONObject token = requestJson(TOKEN, "POST", tokenBody, null);
+        JSONObject token = requestForm(TOKEN, tokenBody);
         accessToken = token.optString("access_token", "");
         if (accessToken.isEmpty()) throw new IOException("Perplexity did not return an access token.");
         state = "connected"; busy = false; publish();
@@ -166,6 +166,25 @@ public final class PerplexityComputer {
     if(raw.isEmpty())return new JSONObject();
     return new JSONObject(raw);
   }
+
+  private static JSONObject requestForm(String url, JSONObject values) throws Exception {
+    StringBuilder form = new StringBuilder();
+    java.util.Iterator<String> keys = values.keys();
+    while (keys.hasNext()) {
+      String key = keys.next();
+      if (form.length() > 0) form.append('&');
+      form.append(enc(key)).append('=').append(enc(values.getString(key)));
+    }
+    HttpURLConnection c = (HttpURLConnection)new URL(url).openConnection();
+    c.setRequestMethod("POST"); c.setConnectTimeout(20000); c.setReadTimeout(30000);
+    c.setDoOutput(true); c.setRequestProperty("Accept","application/json");
+    c.setRequestProperty("Content-Type","application/x-www-form-urlencoded");
+    c.getOutputStream().write(form.toString().getBytes(StandardCharsets.UTF_8));
+    int status=c.getResponseCode(); String raw=read(status>=400?c.getErrorStream():c.getInputStream()); c.disconnect();
+    if(status>=400)throw new IOException("Perplexity token exchange returned HTTP "+status+": "+raw);
+    return new JSONObject(raw);
+  }
+
   private static JSONObject requestJson(String url,String method,JSONObject body,String bearer) throws Exception {
     HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
     c.setRequestMethod(method); c.setConnectTimeout(20000); c.setReadTimeout(30000);
