@@ -51,7 +51,7 @@ public final class PerplexityComputer {
         if (clientId.isEmpty()) throw new IOException("Perplexity did not return an OAuth client ID.");
         String url = AUTH + "?response_type=code&client_id=" + enc(clientId) +
           "&redirect_uri=" + enc(redirect) + "&scope=" + enc("asi:query") + "&resource=" + enc(MCP) +
-          "&state=" + enc(oauthState) + "&code_challenge=" + enc(challenge) +
+          "&state=" + enc(oauthState) + "&prompt=select_account&code_challenge=" + enc(challenge) +
           "&code_challenge_method=S256";
         activity.runOnUiThread(() -> {
           try { activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
