@@ -352,7 +352,13 @@ async function runChat(){
   const imageIndex=messages.findLastIndex(m=>m.image);
   for(let i=0;i<messages.length;i++)if(i!==imageIndex&&messages[i].image)messages[i]={...messages[i],image:undefined,text:messages[i].text+' [Image attached earlier]'};
   let answer;
-  if(mode==='qwen'||mode==='qwen9b'){
+  const latestText=(messages.at(-1)?.text||'').trim();
+  const asksCurrentDate=!messages.at(-1)?.image && /\\b(?:what(?:'s| is)\\s+(?:the\\s+)?(?:date|day)|what\\s+day\\s+is\\s+it|what(?:'s| is)\\s+today(?:'s)?\\s+date|today(?:'s)?\\s+date|current\\s+date|date\\s+today|what\\s+date\\s+is\\s+it|tell\\s+me\\s+the\\s+date)\\b/i.test(latestText);
+  if(asksCurrentDate){
+   const now=new Date();
+   const dateText=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now);
+   answer={text:'Today is '+dateText+'.',model:(mode==='qwen'||mode==='qwen9b'?(mode==='qwen9b'?qwen9BLabel:qwenLabel)+' · On-device':'Morrow · Device date'),web:{state:'not_used'}};
+  }else if(mode==='qwen'||mode==='qwen9b'){
    const latest=messages.at(-1), query=latest.text.trim().slice(0,1000);
    let research=null;
    if(useWeb&&query&&!(latest.image&&query==='Describe this image.'))research=await api('lookup',{query});
