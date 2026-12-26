@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - work/qwen-3.5-9b
+      - recovery/9th-chat-app-build14-qwen9b
     paths:
       - 'android/reconstructed/Qwen9BFiles.java'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali'
@@ -48,7 +49,7 @@ jobs:
 
       - name: Download original APK and current integration sources
         env:
-          SOURCE_BRANCH: work/qwen-3.5-9b
+          SOURCE_BRANCH: recovery/9th-chat-app-build14-qwen9b
         run: |
           set -euo pipefail
           mkdir -p input source build
