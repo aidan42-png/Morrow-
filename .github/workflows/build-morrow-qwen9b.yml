@@ -10,6 +10,7 @@ on:
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity$Bridge.smali'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali'
+      - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine$1.smali'
       - 'recovered/web/decoded/apk/assets/web/app.js'
       - 'recovered/web/decoded/apk/assets/web/index.html'
       - '.github/workflows/build-morrow-qwen9b.yml'
@@ -58,6 +59,7 @@ jobs:
           fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali" "source/MainActivity.smali"
           fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity%24Bridge.smali" "source/MainActivity-Bridge.smali"
           fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali" "source/Qwen9BEngine.smali"
+          fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine%241.smali" "source/Qwen9BEngine-1.smali"
           fetch "recovered/web/decoded/apk/assets/web/app.js" "source/app.js"
           fetch "recovered/web/decoded/apk/assets/web/index.html" "source/index.html"
           sha256sum input/Morrow-Studio.apk
@@ -71,6 +73,7 @@ jobs:
           cp source/MainActivity.smali "$target/MainActivity.smali"
           cp source/MainActivity-Bridge.smali "$target/MainActivity\$Bridge.smali"
           cp source/Qwen9BEngine.smali "$target/Qwen9BEngine.smali"
+          cp source/Qwen9BEngine-1.smali "$target/Qwen9BEngine\$1.smali"
           mkdir -p build/decoded/assets/web
           cp source/app.js build/decoded/assets/web/app.js
           cp source/index.html build/decoded/assets/web/index.html
