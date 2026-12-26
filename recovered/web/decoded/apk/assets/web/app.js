@@ -273,7 +273,13 @@ async function runQwen9B(messages,evidence=''){
  const recent=messages.slice(evidence?-5:-7);if(recent[0]?.role==='assistant')recent.shift();
  const photoIndex=recent.findLastIndex(m=>m.image),payload=[];
  for(const [i,m] of recent.entries())payload.push({role:m.role,text:m.text.slice(0,i===recent.length-1?2600:evidence?480:640),image:i===photoIndex?await qwenPhoto(m.image):undefined});
- if(!native.askQwen9B(JSON.stringify({messages:payload,evidence})))throw Error('Could not start Qwen 9B. Check available memory and try again.');
+ let accepted=false;
+ try{accepted=native.askQwen9B(JSON.stringify({messages:payload,evidence}));}
+ catch(error){throw Error('Android Qwen 9B bridge failed: '+(error?.message||String(error)));}
+ if(!accepted){
+  let detail='';try{detail=native.qwen9BLastError?.()||'';}catch{}
+  throw Error(detail?'Qwen 9B startup exception: '+detail:'Qwen 9B was rejected by Android before startup. Check the model files and device memory, then retry.');
+ }
  const until=Date.now()+600000;
  while(Date.now()<until){
   const result=JSON.parse(native.qwen9BResult());
