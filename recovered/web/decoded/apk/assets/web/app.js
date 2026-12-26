@@ -457,10 +457,10 @@ if(native?.perplexityConnect){
  const button=$('#perplexity-connect'), info=$('#perplexity-info');
  const refreshPerplexity=()=>{
   const state=native.perplexityStatus();
-  if(state==='connected'){button.textContent='Perplexity connected';info.textContent='Your Perplexity account is connected. Qwen 4B and 9B can use it for Live Web research.';}
+  if(state==='connected'){button.textContent='Switch Perplexity account';info.textContent='Connected. Tap Switch Perplexity account to choose a different Perplexity login. Qwen 4B and 9B can use the selected account for Live Web research.';}
   else if(state==='connecting'){button.textContent='Waiting for sign-in…';info.textContent='Finish signing in to Perplexity in your browser, then return to Morrow.';}
   else if(state==='searching'){button.textContent='Searching…';}
-  else {button.textContent='Connect Perplexity';if(state==='error')info.textContent=JSON.parse(native.perplexityResult()||'{}').error||'Connection failed. Tap to try again.';}
+  else {button.textContent=state==='error'?'Try Perplexity sign-in again':'Choose Perplexity account';if(state==='error')info.textContent=JSON.parse(native.perplexityResult()||'{}').error||'Connection failed. Tap to try again.';}
  };
  button.onclick=()=>{native.perplexityConnect();refreshPerplexity();};
  setInterval(()=>{if($('#prefs').open)refreshPerplexity();},800);
