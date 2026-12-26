@@ -8,6 +8,8 @@ on:
     paths:
       - 'android/reconstructed/Qwen9BFiles.java'
       - 'android/reconstructed/PerplexityComputer.java'
+      - 'android/reconstructed/MorrowWebSearch.java'
+      - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity$Bridge.smali'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity$Bridge.smali'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali'
@@ -58,6 +60,7 @@ jobs:
           fetch() { curl -fL --retry 3 "$base/$1" -o "$2"; }
           fetch "android/reconstructed/Qwen9BFiles.java" "source/Qwen9BFiles.java"
           fetch "android/reconstructed/PerplexityComputer.java" "source/PerplexityComputer.java"
+          fetch "android/reconstructed/MorrowWebSearch.java" "source/MorrowWebSearch.java"
           fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali" "source/MainActivity.smali"
           fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity%24Bridge.smali" "source/MainActivity-Bridge.smali"
           fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/Qwen9BEngine.smali" "source/Qwen9BEngine.smali"
@@ -92,7 +95,7 @@ jobs:
           mkdir -p build/classes build/dex
           javac -source 8 -target 8 -Xlint:-options \
             -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
-            -d build/classes source/Qwen9BFiles.java source/PerplexityComputer.java
+            -d build/classes source/Qwen9BFiles.java source/PerplexityComputer.java source/MorrowWebSearch.java
           "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 28 \
             --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
             --output build/dex build/classes/studio/morrow/workspace/*.class
