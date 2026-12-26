@@ -48,6 +48,10 @@ public final class MorrowWebSearch {
           hits = bing(query);
           if (hits.length() > 0) provider = "Bing";
         }
+        if (hits.length() == 0) {
+          hits = google(query);
+          if (hits.length() > 0) provider = "Google";
+        }
         if (hits.length() == 0) throw new IOException("The public search sources did not return results. Try again later.");
         StringBuilder evidence = new StringBuilder("Live web search results (").append(provider).append("):\n");
         JSONArray sources = new JSONArray();
@@ -126,6 +130,20 @@ public final class MorrowWebSearch {
       Matcher sn = Pattern.compile("(?is)<p[^>]*>(.*?)</p>").matcher(block);
       String snippet = sn.find() ? clean(sn.group(1)) : "";
       out.put(new JSONObject().put("title",title).put("url",decode(a.group(1))).put("snippet",snippet));
+    }
+    return out;
+  }
+
+  private static JSONArray google(String query) throws Exception {
+    String html = get("https://www.google.com/search?q=" + enc(query) + "&num=10");
+    JSONArray out = new JSONArray();
+    Pattern p = Pattern.compile("(?is)<a[^>]*href=\\\"(https?://[^\\\"]+)\\\"[^>]*>\\\\s*<h3[^>]*>(.*?)</h3>");
+    Matcher m = p.matcher(html);
+    while (m.find() && out.length()<7) {
+      String link = decode(m.group(1));
+      if (link.contains("google.com/")) continue;
+      String title = clean(m.group(2));
+      out.put(new JSONObject().put("title",title).put("url",link).put("snippet",""));
     }
     return out;
   }
