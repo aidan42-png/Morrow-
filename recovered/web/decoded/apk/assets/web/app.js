@@ -24,7 +24,8 @@ const titles = {chat:'Chat',generate:'Generate image',edit:'Edit image'};
 const remember = () => store('chats', chats.slice(0,20).map(c=>({...c,messages:c.messages.slice(-32).map(({image, ...m})=>({...m, lostImage:!!image||m.lostImage}))})));
 function base() { if (endpoint) return endpoint; if (!builtin.startsWith('__PORT_')) return builtin.replace(/\/$/,''); if (!native&&window.self===window.top) return ''; return null; }
 async function api(path, body) {
- if(unified&&!endpoint&&['chat','lookup'].includes(path))return nativeCloud(path,body);
+ if(unified&&!endpoint&&path==='lookup')return nativePerplexity(body?.query||'');
+ if(unified&&!endpoint&&path==='chat')return nativeCloud(path,body);
  const host=base(); if (host === null) throw Error('Cloud is not connected. Add a Morrow server in Settings.');
  const headers = body ? {'Content-Type':'application/json'} : {};
  if (access) headers.Authorization = 'Bearer ' + access;
@@ -46,6 +47,22 @@ async function nativeCloud(path,body){
   await new Promise(resolve=>setTimeout(resolve,450));
  }
  throw Error('Cloud AI took too long. Retry in a moment.');
+}
+async function nativePerplexity(query){
+ if(!navigator.onLine)throw Error('You’re offline. Turn Live Web off to continue with local Qwen.');
+ if(!native?.perplexitySearch)throw Error('Perplexity Live Web is not available in this build.');
+ if(!native.perplexitySearch(query)) {
+  const first=JSON.parse(native.perplexityResult()||'{}');
+  throw Error(first.error||'Perplexity is busy or not connected. Open Settings and connect your account.');
+ }
+ const until=Date.now()+155000;
+ while(Date.now()<until){
+  const r=JSON.parse(native.perplexityResult()||'{}');
+  if(r.state==='done')return {evidence:r.evidence||'',web:{state:'done',provider:'Perplexity'}};
+  if(r.state==='error')throw Error(r.error||'Perplexity search failed.');
+  await new Promise(resolve=>setTimeout(resolve,700));
+ }
+ throw Error('Perplexity is taking too long. Try the search again.');
 }
 function status() {
  const ok = navigator.onLine && cloud; $('#status').classList.toggle('online',ok || !!local);
@@ -436,6 +453,19 @@ addEventListener('online',health);addEventListener('offline',()=>{health.epoch++
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('#install').hidden=false;});
 $('#install').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('#install').hidden=true;}};
 if(native){$('#install-info').textContent='You are using the installed Android app. Your workspace and photo adjustments open without a connection.';$('#local-info').textContent='The lightweight built-in model loads on your first on-device message. You can also load a compatible GGUF model.';}
+if(native?.perplexityConnect){
+ const button=$('#perplexity-connect'), info=$('#perplexity-info');
+ const refreshPerplexity=()=>{
+  const state=native.perplexityStatus();
+  if(state==='connected'){button.textContent='Perplexity connected';info.textContent='Your Perplexity account is connected. Qwen 4B and 9B can use it for Live Web research.';}
+  else if(state==='connecting'){button.textContent='Waiting for sign-in…';info.textContent='Finish signing in to Perplexity in your browser, then return to Morrow.';}
+  else if(state==='searching'){button.textContent='Searching…';}
+  else {button.textContent='Connect Perplexity';if(state==='error')info.textContent=JSON.parse(native.perplexityResult()||'{}').error||'Connection failed. Tap to try again.';}
+ };
+ button.onclick=()=>{native.perplexityConnect();refreshPerplexity();};
+ setInterval(()=>{if($('#prefs').open)refreshPerplexity();},800);
+ refreshPerplexity();
+}
 if(native?.openCloud){document.body.classList.add('android');$('#cloud-launch').hidden=false;$('#native-cloud').hidden=false;$('#gateway-settings').open=false;$('#cloud-launch').onclick=$('#settings-cloud-launch').onclick=openCloud;}
 if(unified){
  $('#cloud-launch').lastChild.textContent=' Cloud sign-in';
