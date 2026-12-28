@@ -18,7 +18,7 @@ const qwen9BLabel='Qwen 3.5 9B';
 let endpoint = read('endpoint', ''), access = '', checked = false, cloud = false, local = null, localName = '', installEvent;
 let tab = 'chat', model = read('model', native?'local':'auto'), modelBusy = false, active = null, attachment = null, draft = '', chatError = '', busyChat = false;
 let chats = read('chats', []);
-let liveWeb=read('web',true), qwenWeb=read('qwenWeb',true), webAvailable=null, lookupAvailable=null, workingWeb=false, workingLocal='', needsCloudSignIn=false;
+let liveWeb=read('web',true), qwenWeb=read('qwenWeb.safe',false), webAvailable=null, lookupAvailable=null, workingWeb=false, workingLocal='', needsCloudSignIn=false;
 const imageStates = { generate:{prompt:'', ratio:'1:1'}, edit:{prompt:'', mode:'ai', brightness:100, contrast:100, saturation:100, rotation:0} };
 const titles = {chat:'Chat',generate:'Generate image',edit:'Edit image'};
 const remember = () => store('chats', chats.slice(0,20).map(c=>({...c,messages:c.messages.slice(-32).map(({image, ...m})=>({...m, lostImage:!!image||m.lostImage}))})));
@@ -204,7 +204,7 @@ function renderAnswer(article,text,sources){
 function replySources(article,web,sources){
  const detail=document.createElement('div');detail.className='reply-web';
  if(web.state!=='checked'||!sources.length){
-  detail.textContent=web.state==='offline'?'On-device · no live web':web.state==='not_used'?'No web lookup used for this reply.':'Live web off · not checked against current sources.';
+  detail.textContent=web.state==='offline'?'On-device · no live web':web.state==='not_used'?'No web lookup used for this reply.':web.state==='error'?'Live web lookup failed; answering without search.':'Live web off · not checked against current sources.';
   article.append(detail);return;
  }
  const date=new Date(web.checked_at);
@@ -258,7 +258,7 @@ function setupChat(){
  if(unified)$('#chat-foot').textContent='Qwen runs on your device. Its optional Live web lookup sends only the latest question text.';
  $('#prompt').oninput=e=>{draft=e.target.value;};
  $('#model-choice').onchange=e=>{model=e.target.value;store('model',model);warmChat();syncWeb();};
- $('#web-toggle').onclick=()=>{if(model==='qwen'||model==='qwen9b'){qwenWeb=!qwenWeb;store('qwenWeb',qwenWeb);}else{liveWeb=!liveWeb;store('web',liveWeb);}warmChat();syncWeb();};
+ $('#web-toggle').onclick=()=>{if(model==='qwen'||model==='qwen9b'){qwenWeb=!qwenWeb;store('qwenWeb.safe',qwenWeb);}else{liveWeb=!liveWeb;store('web',liveWeb);}warmChat();syncWeb();};
  $('#prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busyChat)$('#chat-form').requestSubmit();}};
  for(const b of $$('[data-prompt]'))b.onclick=()=>{
   if(b.hasAttribute('data-live-idea')){
@@ -362,8 +362,8 @@ async function runChat(){
   }else if(mode==='qwen'||mode==='qwen9b'){
    const latest=messages.at(-1), query=latest.text.trim().slice(0,1000);
    let research=null;
-   if(useWeb&&query&&!(latest.image&&query==='Describe this image.'))research=await api('lookup',{query});
-   answer={text:await (mode==='qwen9b'?runQwen9B(messages,typeof research?.evidence==='string'?research.evidence.slice(0,4000):''):runQwen(messages,typeof research?.evidence==='string'?research.evidence.slice(0,1600):'')),model:(mode==='qwen9b'?qwen9BLabel:qwenLabel)+' · On-device',
+   if(useWeb&&query&&!(latest.image&&query==='Describe this image.')){try{research=await api('lookup',{query});}catch(e){research={evidence:'',web:{state:'error',error:e?.message||'Live web lookup failed.'}};}}
+   answer={text:await (mode==='qwen9b'?runQwen9B(messages,typeof research?.evidence==='string'?research.evidence.slice(0,2000):''):runQwen(messages,typeof research?.evidence==='string'?research.evidence.slice(0,1600):'')),model:(mode==='qwen9b'?qwen9BLabel:qwenLabel)+' · On-device',
     web:research?.web||{state:useWeb?'not_used':navigator.onLine?'off':'offline'}};
   }else if(mode==='local'||(!unified&&mode==='auto'&&(local||native)&&(!navigator.onLine||!cloud)&&!messages.at(-1).image)){
    if(messages.at(-1).image)throw Error('The small text model can’t see photos. Choose Qwen 4B or Cloud AI.');
