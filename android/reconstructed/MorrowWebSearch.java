@@ -165,14 +165,22 @@ public final class MorrowWebSearch {
     c.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/121 Mobile Safari/537.36");
     c.setRequestProperty("Accept","text/html,application/json;q=0.9,*/*;q=0.8");
     int code=c.getResponseCode();
-    InputStream in=code>=400?c.getErrorStream():c.getInputStream();
-    String body=read(in); c.disconnect();
+    String body;
+    try (InputStream in=code>=400?c.getErrorStream():c.getInputStream()) {
+      body=read(in);
+    } finally {
+      c.disconnect();
+    }
     if(code>=400) throw new IOException("Search source returned HTTP "+code);
     return body;
   }
   private static String read(InputStream in) throws Exception {
     if(in==null)return ""; ByteArrayOutputStream out=new ByteArrayOutputStream();
-    byte[] b=new byte[8192]; int n; while((n=in.read(b))!=-1)out.write(b,0,n);
+    byte[] b=new byte[8192]; int n;
+    while((n=in.read(b))!=-1) {
+      if(out.size()>1_048_576-n) throw new IOException("Search response exceeded the 1 MB safety limit.");
+      out.write(b,0,n);
+    }
     return out.toString("UTF-8");
   }
   private static String enc(String s) throws Exception { return URLEncoder.encode(s,"UTF-8"); }
