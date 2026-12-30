@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - work/qwen-3.5-9b
+      - fresh/morrow-v1.5-qwen9b
     paths:
       - .github/workflows/prepare-morrow-rebuild.yml
 
