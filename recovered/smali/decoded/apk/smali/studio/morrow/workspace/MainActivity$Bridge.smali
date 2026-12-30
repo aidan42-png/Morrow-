@@ -68,6 +68,10 @@
     move-result p1
 
     return p1
+
+    :qwen_busy
+    const/4 p1, 0x0
+    return p1
 .end method
 
 .method public cloudRequest(Ljava/lang/String;Ljava/lang/String;)Z
