@@ -14,16 +14,18 @@ const builtin = $('meta[name="morrow-api"]').content;
 const native = window.MorrowAndroid;
 const unified=Boolean(native?.cloudRequest);
 const qwenLabel='Qwen 3.5 4B Abliterated';
+const qwen9BLabel='Qwen 3.5 9B';
 let endpoint = read('endpoint', ''), access = '', checked = false, cloud = false, local = null, localName = '', installEvent;
 let tab = 'chat', model = read('model', native?'local':'auto'), modelBusy = false, active = null, attachment = null, draft = '', chatError = '', busyChat = false;
 let chats = read('chats', []);
-let liveWeb=read('web',true), qwenWeb=read('qwenWeb',false), webAvailable=null, lookupAvailable=null, workingWeb=false, workingLocal='', needsCloudSignIn=false;
+let liveWeb=read('web',true), qwenWeb=read('qwenWeb.safe',false), webAvailable=null, lookupAvailable=null, workingWeb=false, workingLocal='', needsCloudSignIn=false;
 const imageStates = { generate:{prompt:'', ratio:'1:1'}, edit:{prompt:'', mode:'ai', brightness:100, contrast:100, saturation:100, rotation:0} };
 const titles = {chat:'Chat',generate:'Generate image',edit:'Edit image'};
 const remember = () => store('chats', chats.slice(0,20).map(c=>({...c,messages:c.messages.slice(-32).map(({image, ...m})=>({...m, lostImage:!!image||m.lostImage}))})));
 function base() { if (endpoint) return endpoint; if (!builtin.startsWith('__PORT_')) return builtin.replace(/\/$/,''); if (!native&&window.self===window.top) return ''; return null; }
 async function api(path, body) {
- if(unified&&!endpoint&&['chat','lookup'].includes(path))return nativeCloud(path,body);
+ if(unified&&!endpoint&&path==='lookup')return nativeFallbackSearch(body?.query||'');
+ if(unified&&!endpoint&&path==='chat')return nativeCloud(path,body);
  const host=base(); if (host === null) throw Error('Cloud is not connected. Add a Morrow server in Settings.');
  const headers = body ? {'Content-Type':'application/json'} : {};
  if (access) headers.Authorization = 'Bearer ' + access;
@@ -45,6 +47,35 @@ async function nativeCloud(path,body){
   await new Promise(resolve=>setTimeout(resolve,450));
  }
  throw Error('Cloud AI took too long. Retry in a moment.');
+}
+async function nativeFallbackSearch(query){
+ if(!navigator.onLine)throw Error('You’re offline. Turn Live Web off to continue with local Qwen.');
+ if(!native?.searchWeb||!native?.searchWebResult)throw Error('No-key web search is unavailable in this build.');
+ if(!native.searchWeb(query)){const first=JSON.parse(native.searchWebResult()||'{}');throw Error(first.error||'Web search is busy. Try again.');}
+ const until=Date.now()+55000;
+ while(Date.now()<until){
+  const r=JSON.parse(native.searchWebResult()||'{}');
+  if(r.state==='done')return {evidence:r.evidence||'',web:{state:'done',provider:r.provider||'No-key web search',sources:r.sources||[]}};
+  if(r.state==='error')throw Error(r.error||'Web search failed.');
+  await new Promise(resolve=>setTimeout(resolve,450));
+ }
+ throw Error('Web search took too long. Try again.');
+}
+async function nativePerplexity(query){
+ if(!navigator.onLine)throw Error('You’re offline. Turn Live Web off to continue with local Qwen.');
+ if(!native?.perplexitySearch)throw Error('Perplexity Live Web is not available in this build.');
+ if(!native.perplexitySearch(query)) {
+  const first=JSON.parse(native.perplexityResult()||'{}');
+  throw Error(first.error||'Perplexity is busy or not connected. Open Settings and connect your account.');
+ }
+ const until=Date.now()+155000;
+ while(Date.now()<until){
+  const r=JSON.parse(native.perplexityResult()||'{}');
+  if(r.state==='done')return {evidence:r.evidence||'',web:{state:'done',provider:'Perplexity'}};
+  if(r.state==='error')throw Error(r.error||'Perplexity search failed.');
+  await new Promise(resolve=>setTimeout(resolve,700));
+ }
+ throw Error('Perplexity is taking too long. Try the search again.');
 }
 function status() {
  const ok = navigator.onLine && cloud; $('#status').classList.toggle('online',ok || !!local);
@@ -69,9 +100,9 @@ function showNote(id,text,progress=false,retry) {
 function closeNav(){ $('.shell').classList.remove('nav-open'); $('#menu').setAttribute('aria-expanded','false'); }
 function openPrefs() { closeNav(); $('#endpoint').value=endpoint; $('#access').value=access;updateQwen(); $('#prefs').showModal(); }
 function openCloud(){if(!navigator.onLine){if($('#prefs').open)$('#prefs').close();showNote(tab==='chat'?'#chat-note':'#image-note','Connect to the internet to open Cloud AI.');return;}native?.openCloud?.();}
-function cloudRoute(mode){return !['local','qwen'].includes(mode);}
-function webEnabled(){return model==='qwen'?qwenWeb:liveWeb;}
-function warmChat(){if(unified&&!endpoint&&navigator.onLine&&(cloudRoute(model)||(model==='qwen'&&qwenWeb)))native.warmCloud();}
+function cloudRoute(mode){return !['local','qwen','qwen9b'].includes(mode);}
+function webEnabled(){return (model==='qwen'||model==='qwen9b')?qwenWeb:liveWeb;}
+function warmChat(){if(unified&&!endpoint&&navigator.onLine&&(cloudRoute(model)||(['qwen','qwen9b'].includes(model)&&qwenWeb)))native.warmCloud();}
 // Legacy Android turns have no lane. Do not send them to a provider.
 function routedHistory(messages,lane){
  const result=[messages.at(-1)];
@@ -82,6 +113,24 @@ function routedHistory(messages,lane){
   }
  }
  return result;
+}
+function updateQwen9B(){
+ if(!native?.qwen9BStatus)return;
+ const state=native.qwen9BStatus(),ready=state==='ready';
+ const busy=state.startsWith('downloading:')||state.startsWith('verifying:');
+ const resume=state==='paused'||state.startsWith('error:');
+ $('#qwen9b-install').disabled=busy||ready||state.startsWith('unsupported:');
+ $('#qwen9b-install').textContent=resume?'Resume download':'Download Qwen 3.5 9B';
+ $('#qwen9b-delete').hidden=!ready&&!resume;$('#qwen9b-delete').disabled=busyChat||modelBusy||busy;
+ let detail=state;
+ if(state.startsWith('downloading:')){const bits=state.split(':');detail=bits[2]&&Number(bits[2])>=0?`Downloading ${bits[1]}… ${bits[2]}%`:`Downloading ${bits[1]}…`;}
+ else if(state.startsWith('verifying:'))detail=`Verifying ${state.slice(10)}…`;
+ else if(state.startsWith('error:'))detail=state.slice(6);
+ else if(state.startsWith('unsupported:'))detail=state.slice(11);
+ else if(state==='ready')detail='Installed. Select Qwen 3.5 9B in Chat to use offline text and photo understanding.';
+ else if(state==='paused')detail='Download paused. Tap Resume download to continue.';
+ else if(state==='not-installed'||state==='idle')detail='Not installed. The model and vision projector require about 6.6 GB of storage.';
+ $('#qwen9b-info').textContent=detail;
 }
 function updateQwen(){
  if(!native?.qwenStatus)return;
@@ -112,8 +161,8 @@ function attachmentView(){
 }
 function webBlock(){
  if(!navigator.onLine)return 'Offline: no access to current events.';
- if(model==='qwen')return lookupAvailable===false?'Qwen Live web isn’t configured on this gateway.':!endpoint&&!unified?'Live web is available in Open Cloud AI.':'';
- if(model==='local')return native?'Text only. Select Qwen 4B for offline photos.':'On-device chat can’t see new events. Select a cloud model.';
+ if(model==='qwen'||model==='qwen9b')return lookupAvailable===false?'Qwen Live web isn’t configured on this gateway.':!endpoint&&!unified?'Live web is available in Open Cloud AI.':'';
+ if(model==='local')return native?'Text only. Select Qwen 4B or 9B for offline photos.':'On-device chat can’t see new events. Select a cloud model.';
  if(native&&!endpoint&&!unified)return 'Live web is available in Open Cloud AI.';
  if(webAvailable===false)return 'Live web isn’t configured on this gateway.';
  return '';
@@ -121,7 +170,7 @@ function webBlock(){
 function syncWeb(){
  const toggle=$('#web-toggle');if(!toggle)return;
  const reason=webBlock(), enabled=webEnabled();toggle.disabled=Boolean(reason)||busyChat;toggle.setAttribute('aria-pressed',String(!reason&&enabled));
- $('#web-hint').textContent=reason||(model==='qwen'?(enabled?'Your question text may be sent for search. Photos and chat history stay on-device.':'Off: Qwen answers on-device without a lookup.'):(enabled?'Looks up current information when relevant.':'Off: replies won’t check the web.'));
+ $('#web-hint').textContent=reason||((model==='qwen'||model==='qwen9b')?(enabled?'Your question text may be sent for search. Photos and chat history stay on-device.':'Off: Qwen answers on-device without a lookup.'):(enabled?'Looks up current information when relevant.':'Off: replies won’t check the web.'));
 }
 function safeSources(rows){
  if(!Array.isArray(rows))return [];
@@ -155,7 +204,7 @@ function renderAnswer(article,text,sources){
 function replySources(article,web,sources){
  const detail=document.createElement('div');detail.className='reply-web';
  if(web.state!=='checked'||!sources.length){
-  detail.textContent=web.state==='offline'?'On-device · no live web':web.state==='not_used'?'No web lookup used for this reply.':'Live web off · not checked against current sources.';
+  detail.textContent=web.state==='offline'?'On-device · no live web':web.state==='not_used'?'No web lookup used for this reply.':web.state==='error'?'Live web lookup failed; answering without search.':'Live web off · not checked against current sources.';
   article.append(detail);return;
  }
  const date=new Date(web.checked_at);
@@ -204,17 +253,18 @@ async function imageFile(f){
 }
 function setupChat(){
  if(native?.askQwen){const option=document.createElement('option');option.value='qwen';option.textContent='Qwen 3.5 4B · On-device';$('#model-choice').append(option);}
+ if(native?.askQwen9B){const option=document.createElement('option');option.value='qwen9b';option.textContent='Qwen 3.5 9B · 4-bit (Q4_K_M) · On-device';$('#model-choice').append(option);}
  $('#prompt').value=draft; $('#model-choice').value=model;
  if(unified)$('#chat-foot').textContent='Qwen runs on your device. Its optional Live web lookup sends only the latest question text.';
  $('#prompt').oninput=e=>{draft=e.target.value;};
  $('#model-choice').onchange=e=>{model=e.target.value;store('model',model);warmChat();syncWeb();};
- $('#web-toggle').onclick=()=>{if(model==='qwen'){qwenWeb=!qwenWeb;store('qwenWeb',qwenWeb);}else{liveWeb=!liveWeb;store('web',liveWeb);}warmChat();syncWeb();};
+ $('#web-toggle').onclick=()=>{if(model==='qwen'||model==='qwen9b'){qwenWeb=!qwenWeb;store('qwenWeb.safe',qwenWeb);}else{liveWeb=!liveWeb;store('web',liveWeb);}warmChat();syncWeb();};
  $('#prompt').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!busyChat)$('#chat-form').requestSubmit();}};
  for(const b of $$('[data-prompt]'))b.onclick=()=>{
   if(b.hasAttribute('data-live-idea')){
    if(native&&!endpoint&&!unified){openCloud();return;}
    if(model==='local'){model='auto';$('#model-choice').value=model;store('model',model);}
-   if(model!=='qwen'){liveWeb=true;store('web',true);}warmChat();syncWeb();
+   if(!['qwen','qwen9b'].includes(model)){liveWeb=true;store('web',true);}warmChat();syncWeb();
   }
   draft=b.dataset.prompt;$('#prompt').value=draft;$('#prompt').focus();
  };
@@ -230,6 +280,7 @@ function setupChat(){
    else{chatError='The small text model can’t see photos. Choose a cloud model.';chatView();return;}
   }
   if(model==='qwen'&&native?.qwenStatus()!=='ready'){chatError='Download Qwen 3.5 4B in Settings first.';chatView();openPrefs();return;}
+  if(model==='qwen9b'&&native?.qwen9BStatus()!=='ready'){chatError='Download Qwen 3.5 9B in Settings first.';chatView();openPrefs();return;}
   if(unified&&!navigator.onLine&&cloudRoute(model)){chatError='You’re offline. Choose Qwen or the small text model. Your draft is still here.';chatView();return;}
   if(!active){active={title:(text||attachment.name).slice(0,52),messages:[]};chats.unshift(active);chats=chats.slice(0,20);}
   if(active.messages.at(-1)?.role==='user')active.messages.push({role:'assistant',text:'[Previous reply unavailable]'});
@@ -245,6 +296,30 @@ async function qwenPhoto(data){
  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
  return canvas.toDataURL('image/jpeg',.84);
+}
+async function runQwen9B(messages,evidence=''){
+ if(native?.qwen9BStatus()!=='ready')throw Error('Download Qwen 3.5 9B in Settings first.');
+ if(local){try{await local.exit();}catch{}local=null;localName='';status();}
+ const recent=messages.slice(evidence?-5:-7);if(recent[0]?.role==='assistant')recent.shift();
+ const photoIndex=recent.findLastIndex(m=>m.image),payload=[];
+ for(const [i,m] of recent.entries())payload.push({role:m.role,text:m.text.slice(0,i===recent.length-1?2600:evidence?480:640),image:i===photoIndex?await qwenPhoto(m.image):undefined});
+ let accepted=false;
+ try{accepted=native.askQwen9B(JSON.stringify({messages:payload,evidence}));}
+ catch(error){throw Error('Android Qwen 9B bridge failed: '+(error?.message||String(error)));}
+ if(!accepted){
+  let detail='';try{detail=native.qwen9BLastError?.()||'';}catch{}
+  throw Error(detail?'Qwen 9B startup exception: '+detail:'Qwen 9B was rejected by Android before startup. Check the model files and device memory, then retry.');
+ }
+ const until=Date.now()+600000;
+ while(Date.now()<until){
+  const result=JSON.parse(native.qwen9BResult());
+  if(result.state==='done')return result.text;
+  if(result.state==='error')throw Error(result.text||'Qwen 9B could not respond on this device.');
+  const label=result.state==='running'?(photoIndex>=0?'Reading your photo with Qwen 9B…':'Writing a Qwen 9B reply…'):'Starting Qwen 9B on this device…';
+  if(workingLocal!==label){workingLocal=label;if(tab==='chat')showNote('#chat-note',label,true);}
+  await new Promise(resolve=>setTimeout(resolve,700));
+ }
+ throw Error('Qwen 9B took too long. Try a smaller photo or a shorter message.');
 }
 async function runQwen(messages,evidence=''){
  if(native?.qwenStatus()!=='ready')throw Error('Download Qwen 3.5 4B in Settings first.');
@@ -266,22 +341,29 @@ async function runQwen(messages,evidence=''){
  }
  throw Error('Qwen took too long. Try a smaller photo or a shorter message.');
 }
+function isCurrentDateQuestion(text,hasImage){
+ return !hasImage && /\b(?:what(?:'s| is)\s+(?:the\s+)?(?:date|day)|what\s+day\s+is\s+it|what(?:'s| is)\s+today(?:'s)?\s+date|today(?:'s)?\s+date|current\s+date|date\s+today|what\s+date\s+is\s+it|tell\s+me\s+the\s+date)\b/i.test((text||'').trim());
+}
 async function runChat(){
  if(busyChat||!active||active.messages.at(-1)?.role!=='user')return;
- const convo=active, mode=model, useWeb=webEnabled()&&!webBlock(), lane=cloudRoute(mode)?'cloud':'local';
+ const convo=active, mode=model, latestMessage=active.messages.at(-1), asksDate=isCurrentDateQuestion(latestMessage?.text,!!latestMessage?.image), useWeb=webEnabled()&&!webBlock()&&!asksDate, lane=cloudRoute(mode)?'cloud':'local';
  if(unified&&convo.messages.at(-1).lane!==lane){chatError='Pick the original online or offline mode to retry. To send it to a different mode, enter it as a new message.';chatView();return;}
- workingWeb=useWeb;workingLocal=mode==='qwen'?(useWeb?'Checking the web for Qwen…':'Starting Qwen 4B on this device…'):'';busyChat=true;chatError='';needsCloudSignIn=false;chatView();
+ workingWeb=useWeb;workingLocal=['qwen','qwen9b'].includes(mode)?(useWeb?'Checking the web for Qwen…':mode==='qwen9b'?'Starting Qwen 9B on this device…':'Starting Qwen 4B on this device…'):'';busyChat=true;chatError='';needsCloudSignIn=false;chatView();
  if(tab==='chat') requestAnimationFrame(()=>$('#chat-form')?.scrollIntoView({block:'nearest'}));
  try{
   const messages=unified?routedHistory(convo.messages,lane):convo.messages.slice(-11); if(messages[0]?.role==='assistant')messages.shift();
   const imageIndex=messages.findLastIndex(m=>m.image);
   for(let i=0;i<messages.length;i++)if(i!==imageIndex&&messages[i].image)messages[i]={...messages[i],image:undefined,text:messages[i].text+' [Image attached earlier]'};
   let answer;
-  if(mode==='qwen'){
+  if(asksDate){
+   const now=new Date();
+   const dateText=new Intl.DateTimeFormat(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now);
+   answer={text:'Today is '+dateText+'.',model:(mode==='qwen'||mode==='qwen9b'?(mode==='qwen9b'?qwen9BLabel:qwenLabel)+' · On-device':'Morrow · Device date'),web:{state:'not_used'}};
+  }else if(mode==='qwen'||mode==='qwen9b'){
    const latest=messages.at(-1), query=latest.text.trim().slice(0,1000);
    let research=null;
-   if(useWeb&&query&&!(latest.image&&query==='Describe this image.'))research=await api('lookup',{query});
-   answer={text:await runQwen(messages,typeof research?.evidence==='string'?research.evidence.slice(0,1600):''),model:qwenLabel+' · On-device',
+   if(useWeb&&query&&!(latest.image&&query==='Describe this image.')){try{research=await api('lookup',{query});}catch(e){research={evidence:'',web:{state:'error',error:e?.message||'Live web lookup failed.'}};}}
+   answer={text:await (mode==='qwen9b'?runQwen9B(messages,typeof research?.evidence==='string'?research.evidence.slice(0,2000):''):runQwen(messages,typeof research?.evidence==='string'?research.evidence.slice(0,1600):'')),model:(mode==='qwen9b'?qwen9BLabel:qwenLabel)+' · On-device',
     web:research?.web||{state:useWeb?'not_used':navigator.onLine?'off':'offline'}};
   }else if(mode==='local'||(!unified&&mode==='auto'&&(local||native)&&(!navigator.onLine||!cloud)&&!messages.at(-1).image)){
    if(messages.at(-1).image)throw Error('The small text model can’t see photos. Choose Qwen 4B or Cloud AI.');
@@ -391,6 +473,19 @@ addEventListener('online',health);addEventListener('offline',()=>{health.epoch++
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('#install').hidden=false;});
 $('#install').onclick=async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('#install').hidden=true;}};
 if(native){$('#install-info').textContent='You are using the installed Android app. Your workspace and photo adjustments open without a connection.';$('#local-info').textContent='The lightweight built-in model loads on your first on-device message. You can also load a compatible GGUF model.';}
+if(native?.perplexityConnect){
+ const button=$('#perplexity-connect'), info=$('#perplexity-info');
+ const refreshPerplexity=()=>{
+  const state=native.perplexityStatus();
+  if(state==='connected'){button.textContent='Switch Perplexity account';info.textContent='Perplexity is connected, but Morrow’s built-in key-free web search works without it.';}
+  else if(state==='connecting'){button.textContent='Waiting for sign-in…';info.textContent='Finish signing in to Perplexity in your browser, then return to Morrow.';}
+  else if(state==='searching'){button.textContent='Searching…';}
+  else {button.textContent=state==='error'?'Retry optional Perplexity sign-in':'Optional Perplexity sign-in';if(state==='error')info.textContent=JSON.parse(native.perplexityResult()||'{}').error||'Connection failed. Tap to try again.';}
+ };
+ button.onclick=()=>{native.perplexityConnect();refreshPerplexity();};
+ setInterval(()=>{if($('#prefs').open)refreshPerplexity();},800);
+ refreshPerplexity();
+}
 if(native?.openCloud){document.body.classList.add('android');$('#cloud-launch').hidden=false;$('#native-cloud').hidden=false;$('#gateway-settings').open=false;$('#cloud-launch').onclick=$('#settings-cloud-launch').onclick=openCloud;}
 if(unified){
  $('#cloud-launch').lastChild.textContent=' Cloud sign-in';
@@ -398,6 +493,12 @@ if(unified){
  $('#native-cloud p').textContent='Claude, GPT, Gemini and Qwen are in the Chat picker. Sign in here if Cloud AI or Qwen Live web asks you to connect. Qwen chat history and photos are never included in lookups.';
 }
 if(native?.qwenStatus){
+ if(native?.qwen9BStatus){
+  $('#qwen9b-card').hidden=false;
+  $('#qwen9b-install').onclick=()=>{native.downloadQwen9B();updateQwen9B();};
+  $('#qwen9b-delete').onclick=()=>{if(busyChat||modelBusy)return;if(native.deleteQwen9B()&&model==='qwen9b'){model='local';store('model',model);if($('#model-choice'))$('#model-choice').value=model;}updateQwen9B();syncWeb();};
+  setInterval(()=>{if($('#prefs').open)updateQwen9B();},900);
+ }
  $('#qwen-card').hidden=false;
  $('#qwen-install').onclick=()=>{native.downloadQwen();updateQwen();};
  $('#qwen-delete').onclick=()=>{if(busyChat||modelBusy)return;native.deleteQwen();if(model==='qwen'){model='local';store('model',model);if($('#model-choice'))$('#model-choice').value=model;}updateQwen();syncWeb();};
