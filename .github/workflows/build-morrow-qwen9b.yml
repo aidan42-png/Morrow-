@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - work/qwen-3.5-9b
+      - fresh/morrow-v1.5-qwen9b
     paths:
       - 'android/reconstructed/Qwen9BFiles.java'
       - 'android/reconstructed/PerplexityComputer.java'
