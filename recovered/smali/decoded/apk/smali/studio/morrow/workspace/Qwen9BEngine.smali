@@ -1056,6 +1056,10 @@
     .line 96
     move-object/from16 v1, p0
 
+    # Allow the previous 4B native process to release its mapped model before 9B starts.
+    const-wide/16 v2, 0x7d0
+    invoke-static {v2, v3}, Ljava/lang/Thread;->sleep(J)V
+
     monitor-enter p0
 
     .line 97
@@ -1260,11 +1264,18 @@
     invoke-virtual {v3, v0}, Ljava/lang/ProcessBuilder;->redirectErrorStream(Z)Ljava/lang/ProcessBuilder;
 
     .line 111
+    # Keep native stderr/stdout for post-crash diagnosis instead of discarding it.
     new-instance v0, Ljava/io/File;
 
-    const-string v2, "/dev/null"
+    iget-object v2, v1, Lstudio/morrow/workspace/Qwen9BEngine;->app:Landroid/content/Context;
 
-    invoke-direct {v0, v2}, Ljava/io/File;-><init>(Ljava/lang/String;)V
+    invoke-virtual {v2}, Landroid/content/Context;->getFilesDir()Ljava/io/File;
+
+    move-result-object v2
+
+    const-string v4, "qwen9b-native.log"
+
+    invoke-direct {v0, v2, v4}, Ljava/io/File;-><init>(Ljava/io/File;Ljava/lang/String;)V
 
     invoke-virtual {v3, v0}, Ljava/lang/ProcessBuilder;->redirectOutput(Ljava/io/File;)Ljava/lang/ProcessBuilder;
 
