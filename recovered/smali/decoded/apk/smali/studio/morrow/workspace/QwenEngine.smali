@@ -1635,15 +1635,9 @@
     iput-object v3, p0, Lstudio/morrow/workspace/QwenEngine;->result:Ljava/lang/String;
 
     .line 42
-    const-string v3, "/v1/chat/completions"
-
-    invoke-virtual {p1}, Lorg/json/JSONObject;->toString()Ljava/lang/String;
-
-    move-result-object p1
-
     const-string v3, "max_tokens"
     const/16 v4, 0x400
-    invoke-virtual {p1}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
+    invoke-virtual {p1, v3, v4}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
     move-result v3
     const/16 v4, 0x100
     if-gt v3, v4, :normal_request_timeout
@@ -1653,6 +1647,8 @@
     const v4, 0x3d090
     :request_timeout_ready
     const-string v3, "/v1/chat/completions"
+    invoke-virtual {p1}, Lorg/json/JSONObject;->toString()Ljava/lang/String;
+    move-result-object p1
     invoke-direct {p0, v3, p1, v4}, Lstudio/morrow/workspace/QwenEngine;->request(Ljava/lang/String;Ljava/lang/String;I)Lorg/json/JSONObject;
 
     move-result-object p1
