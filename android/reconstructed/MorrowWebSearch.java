@@ -50,7 +50,7 @@ public final class MorrowWebSearch {
         int submitted = pending.size();
         JSONArray hits = new JSONArray();
         String provider = "";
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(7);
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(4);
         for (int i=0; i<submitted && System.nanoTime()<deadline; i++) {
           Future<ProviderResult> future = completed.poll(
             Math.max(1, deadline-System.nanoTime()), TimeUnit.NANOSECONDS);
@@ -68,7 +68,7 @@ public final class MorrowWebSearch {
         if (hits.length() == 0) throw new IOException("The public search sources did not return results. Try again later.");
         StringBuilder evidence = new StringBuilder("LIVE WEB EVIDENCE from ").append(provider).append(". Retrieved for the current query; prefer these results over prior knowledge. For questions about a game played today, identify the final score and winner only if the returned results clearly confirm it. If results are stale, conflicting, incomplete, or do not confirm the final result, say that you cannot verify who won; do not guess.\n");
         JSONArray sources = new JSONArray();
-        for (int i=0; i<hits.length() && i<7; i++) {
+        for (int i=0; i<hits.length() && i<4; i++) {
           JSONObject h = hits.optJSONObject(i);
           if (h == null) continue;
           String title = h.optString("title", "Untitled result");
@@ -125,7 +125,7 @@ public final class MorrowWebSearch {
     JSONObject data = new JSONObject(get(url));
     JSONArray input = data.optJSONArray("results");
     JSONArray out = new JSONArray();
-    if (input != null) for (int i=0; i<input.length() && out.length()<7; i++) {
+    if (input != null) for (int i=0; i<input.length() && out.length()<4; i++) {
       JSONObject item = input.optJSONObject(i);
       if (item == null) continue;
       String link = item.optString("url","");
@@ -191,7 +191,7 @@ public final class MorrowWebSearch {
 
   private static String get(String address) throws Exception {
     HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
-    c.setRequestMethod("GET"); c.setConnectTimeout(2500); c.setReadTimeout(3500);
+    c.setRequestMethod("GET"); c.setConnectTimeout(1800); c.setReadTimeout(2200);
     c.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/121 Mobile Safari/537.36");
     c.setRequestProperty("Accept","text/html,application/json;q=0.9,*/*;q=0.8");
     int code=c.getResponseCode();
