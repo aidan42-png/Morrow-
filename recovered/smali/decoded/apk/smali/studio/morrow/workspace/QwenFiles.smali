@@ -4,9 +4,9 @@
 
 
 # static fields
-.field private static final CDN:Ljava/lang/String; = "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/9d3aebb998fcf084086a3d1c60c31035fcfbf8e1/Huihui-Qwen3.5-4B-abliterated."
+.field private static final CDN:Ljava/lang/String; = "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/main/Huihui-Qwen3.5-4B-abliterated."
 
-.field private static final MODEL_SIZE:J = 0x920df540L
+.field private static final MODEL_SIZE:J = 0x10b2c0d40L
 
 .field private static final VISION_SIZE:J = 0x15de5e80L
 
@@ -198,7 +198,7 @@
 
     invoke-direct {v12}, Ljava/lang/StringBuilder;-><init>()V
 
-    const-string v13, "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/9d3aebb998fcf084086a3d1c60c31035fcfbf8e1/Huihui-Qwen3.5-4B-abliterated."
+    const-string v13, "https://huggingface.co/mradermacher/Huihui-Qwen3.5-4B-abliterated-GGUF/resolve/main/Huihui-Qwen3.5-4B-abliterated."
 
     invoke-virtual {v12, v13}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
@@ -408,7 +408,7 @@
 
     mul-long v14, v14, v16
 
-    const-wide v16, 0xa7ec53c0L
+    const-wide v16, 0x1210a6bc0L
 
     div-long v14, v14, v16
 
@@ -752,7 +752,7 @@
 
     move-result-object v0
 
-    const-wide v1, 0x920df540L
+    const-wide v1, 0x10b2c0d40L
 
     invoke-static {v0, v1, v2}, Lstudio/morrow/workspace/QwenFiles;->good(Ljava/io/File;J)Z
 
@@ -847,13 +847,13 @@
 
     move-result-object v1
 
-    const-string v2, "IQ4_XS.gguf"
+    const-string v2, "Q8_0.gguf"
 
-    const-string v5, "31bb3a1ce37e03e861e4fdba3bf7eea94b1b33dd9eec9a83907fca8d71a338de"
+    const-string v5, "1e78f9b48c8b69242fa45bbbbeb439ed818a71381a6362130d62a38561c3756d"
 
     const-wide/16 v6, 0x0
 
-    const-wide v3, 0x920df540L
+    const-wide v3, 0x10b2c0d40L
 
     invoke-static/range {v1 .. v7}, Lstudio/morrow/workspace/QwenFiles;->transfer(Ljava/io/File;Ljava/lang/String;JLjava/lang/String;J)V
 
@@ -866,7 +866,7 @@
 
     const-string v12, "650e2af8754b8b10e21debdbaf352cab43cd2435ec8ed56b893b9b581ae4a95c"
 
-    const-wide v13, 0x920df540L
+    const-wide v13, 0x10b2c0d40L
 
     const-wide/32 v10, 0x15de5e80
 
@@ -1004,7 +1004,7 @@
 
     move-result-object v0
 
-    const-wide v1, 0x920df540L
+    const-wide v1, 0x10b2c0d40L
 
     invoke-static {v0, v1, v2}, Lstudio/morrow/workspace/QwenFiles;->good(Ljava/io/File;J)Z
 
