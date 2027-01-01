@@ -1,0 +1,160 @@
+name: Build Morrow Studio Stable Qwen 4B
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/morrow-stable-4b
+    paths:
+      - 'android/reconstructed/MorrowWebSearch.java'
+      - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali'
+      - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity$Bridge.smali'
+      - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/QwenEngine.smali'
+      - 'recovered/web/decoded/apk/assets/web/app.js'
+      - 'recovered/web/decoded/apk/assets/web/index.html'
+      - '.github/workflows/build-morrow-stable-4b.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install APK tooling
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y curl unzip zip
+          curl -fL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v2.11.1/apktool_2.11.1.jar -o "$RUNNER_TEMP/apktool.jar"
+          printf '#!/bin/sh\nexec java -jar "%s" "$@"\n' "$RUNNER_TEMP/apktool.jar" | sudo tee /usr/local/bin/apktool >/dev/null
+          sudo chmod +x /usr/local/bin/apktool
+
+      - name: Download original APK and stable integration sources
+        run: |
+          set -euo pipefail
+          mkdir -p input source build
+          curl -fL --retry 3 "https://github.com/aidan42-png/Morrow-/releases/download/V1.0/Morrow-Studio.apk" -o input/Morrow-Studio.apk
+          base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA"
+          fetch() { curl -fL --retry 3 "$base/$1" -o "$2"; }
+          fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali" "source/MainActivity.smali"
+          fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity%24Bridge.smali" "source/MainActivity-Bridge.smali"
+          fetch "recovered/smali/decoded/apk/smali/studio/morrow/workspace/QwenEngine.smali" "source/QwenEngine.smali"
+          fetch "recovered/web/decoded/apk/assets/web/app.js" "source/app.js"
+          fetch "recovered/web/decoded/apk/assets/web/index.html" "source/index.html"
+          fetch "android/reconstructed/MorrowWebSearch.java" "source/MorrowWebSearch.java"
+          sha256sum input/Morrow-Studio.apk
+
+      - name: Decode and apply stable 4B integration
+        run: |
+          set -euo pipefail
+          apktool d -f input/Morrow-Studio.apk -o build/decoded
+          target="build/decoded/smali/studio/morrow/workspace"
+          test -d "$target"
+          cp source/MainActivity.smali "$target/MainActivity.smali"
+          cp source/MainActivity-Bridge.smali "$target/MainActivity\$Bridge.smali"
+          cp source/QwenEngine.smali "$target/QwenEngine.smali"
+          mkdir -p build/decoded/assets/web
+          cp source/app.js build/decoded/assets/web/app.js
+          cp source/index.html build/decoded/assets/web/index.html
+          node --check source/app.js
+          grep -q 'searchWeb' "$target/MainActivity\$Bridge.smali"
+          grep -q 'MorrowWebSearch' "$target/MainActivity\$Bridge.smali"
+          grep -q 'const-string v21, "on"' "$target/QwenEngine.smali"
+          if grep -qi 'qwen9b' source/app.js source/index.html "$target/MainActivity.smali" "$target/MainActivity\$Bridge.smali"; then
+            echo "Unexpected 9B code in the stable build inputs."
+            exit 1
+          fi
+
+      - name: Compile keyless Live Web search into secondary DEX
+        run: |
+          set -euo pipefail
+          mkdir -p build/classes build/dex
+          javac -source 8 -target 8 -Xlint:-options \
+            -cp "$ANDROID_HOME/platforms/android-35/android.jar" \
+            -d build/classes source/MorrowWebSearch.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 28 \
+            --lib "$ANDROID_HOME/platforms/android-35/android.jar" \
+            --output build/dex build/classes/studio/morrow/workspace/MorrowWebSearch.class
+          test -s build/dex/classes.dex
+          mv build/dex/classes.dex build/dex/classes2.dex
+
+      - name: Build APK and add Live Web DEX
+        run: |
+          set -euo pipefail
+          apktool b build/decoded -o build/Morrow-unsigned.apk
+          (cd build/dex && zip -q -j ../Morrow-unsigned.apk classes2.dex)
+          unzip -l build/Morrow-unsigned.apk | grep -E 'classes(2)?\.dex'
+          if unzip -l build/Morrow-unsigned.apk | grep -qi 'Qwen9B'; then
+            echo "The stable APK must not contain the abandoned 9B engine."
+            exit 1
+          fi
+
+      - name: Align, sign, and verify APK
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v -keystore build/morrow-build-key.jks \
+            -storepass morrow-build-temp -keypass morrow-build-temp \
+            -alias morrow-build -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Morrow Studio Stable Build,O=Morrow,C=US"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 build/Morrow-unsigned.apk build/Morrow-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks build/morrow-build-key.jks --ks-key-alias morrow-build \
+            --ks-pass pass:morrow-build-temp --key-pass pass:morrow-build-temp \
+            --out build/Morrow-Studio-Stable-4B.apk build/Morrow-aligned.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose build/Morrow-Studio-Stable-4B.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging build/Morrow-Studio-Stable-4B.apk | head -5
+          sha256sum build/Morrow-Studio-Stable-4B.apk | tee build/SHA256SUMS.txt
+
+      - name: Package APK and install notes
+        run: |
+          set -euo pipefail
+          cat > build/README.txt <<'EOF'
+          Morrow Studio — Stable Qwen 3.5 4B build
+
+          This build returns to the original 4B-only Android activity and bridge. The abandoned Qwen 9B engine, download manager, selector, and Perplexity account integration are not included.
+
+          Qwen 3.5 4B keeps its original model files and vision support. Reasoning is enabled in the llama.cpp server, and the system instructions have been improved without changing model quantization or context size.
+
+          Live Web uses Morrow's built-in public search fallback (SearXNG, DuckDuckGo, Bing, and Google). It requires an internet connection but no API key, Perplexity account, or sign-in. Freshness filters are applied only to current-event queries; ordinary research is not restricted to the last 24 hours. Search sources are displayed with the reply.
+
+          IMPORTANT INSTALL NOTE:
+          This APK is signed with a newly generated build key because the original signing key was not available. Android will not install it as an update over an existing copy signed with a different key. Back up important app data before uninstalling the old copy.
+
+          This is a structural build and signature verification, not a device runtime test. Test Qwen chat, photo understanding, Live Web, image generation, and image editing on the phone after installation.
+          EOF
+          (cd build && zip -q Morrow-Studio-Stable-4B.zip Morrow-Studio-Stable-4B.apk README.txt SHA256SUMS.txt)
+
+      - name: Upload stable APK package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Morrow-Studio-Stable-4B
+          path: build/Morrow-Studio-Stable-4B.zip
+          retention-days: 30
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Morrow-Studio-Stable-4B-diagnostics
+          path: |
+            build/decoded/apktool.yml
+            build/Morrow-unsigned.apk
+            build/SHA256SUMS.txt
+          if-no-files-found: ignore
+          retention-days: 7
