@@ -130,7 +130,7 @@ jobs:
 
           This build returns to the original 4B-only Android activity and bridge. The abandoned Qwen 9B engine, download manager, selector, and Perplexity account integration are not included.
 
-          Qwen 3.5 4B keeps its original model files and vision support. Reasoning is enabled in the llama.cpp server, and the system instructions have been improved without changing model quantization or context size.
+          Qwen 3.5 4B uses the same Huihui Abliterated model in Q8_0 quantization (about 4.48 GB) with its Q8_0 vision projector (about 367 MB), about 4.85 GB total. This replaces the previous IQ4_XS weights with higher-precision Q8_0 weights while preserving vision support. Reasoning is enabled in the llama.cpp server. The model still needs substantial RAM; 12 GB device RAM is recommended, but available memory and background apps affect whether it loads reliably.
 
           Live Web uses Morrow's built-in public search fallback (SearXNG, DuckDuckGo, Bing, and Google). It requires an internet connection but no API key, Perplexity account, or sign-in. Freshness filters are applied only to current-event queries; ordinary research is not restricted to the last 24 hours. Search sources are displayed with the reply.
 
