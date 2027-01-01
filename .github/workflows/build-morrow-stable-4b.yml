@@ -10,6 +10,7 @@ on:
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity.smali'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/MainActivity$Bridge.smali'
       - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/QwenEngine.smali'
+      - 'recovered/smali/decoded/apk/smali/studio/morrow/workspace/QwenFiles.smali'
       - 'recovered/web/decoded/apk/assets/web/app.js'
       - 'recovered/web/decoded/apk/assets/web/index.html'
       - '.github/workflows/build-morrow-stable-4b.yml'
