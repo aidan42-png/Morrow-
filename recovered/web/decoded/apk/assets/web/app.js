@@ -16,7 +16,7 @@ const unified=Boolean(native?.cloudRequest);
 const qwenLabel='Qwen 3.5 4B Abliterated';
 let endpoint = read('endpoint', ''), access = '', checked = false, cloud = false, local = null, localName = '', installEvent;
 let tab = 'chat', model = read('model', native?'local':'auto'), modelBusy = false, active = null, attachment = null, draft = '', chatError = '', busyChat = false;
-if(model==='qwen9b'){model='qwen';store('model',model);}
+if(model.startsWith('qwen')&&model.endsWith('9b')){model='qwen';store('model',model);}
 let chats = read('chats', []);
 let liveWeb=read('web',true), qwenWeb=read('qwenWeb.safe',true), webAvailable=null, lookupAvailable=null, workingWeb=false, workingLocal='', needsCloudSignIn=false;
 const imageStates = { generate:{prompt:'', ratio:'1:1'}, edit:{prompt:'', mode:'ai', brightness:100, contrast:100, saturation:100, rotation:0} };
