@@ -1807,6 +1807,9 @@
 
     invoke-virtual {v0}, Ljava/lang/Process;->destroy()V
 
+    # Wait until the native server exits before releasing its process reference.
+    invoke-virtual {v0}, Ljava/lang/Process;->waitFor()I
+    move-result v0
     const/4 v0, 0x0
 
     iput-object v0, p0, Lstudio/morrow/workspace/Qwen9BEngine;->process:Ljava/lang/Process;
