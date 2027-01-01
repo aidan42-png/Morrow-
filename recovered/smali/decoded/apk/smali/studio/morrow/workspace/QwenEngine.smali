@@ -234,7 +234,7 @@
 .end method
 
 .method private static payload(Ljava/lang/String;)Lorg/json/JSONObject;
-    .locals 17
+    .locals 18
     .annotation system Ldalvik/annotation/Throws;
         value = {
             Ljava/lang/Exception;
@@ -267,6 +267,10 @@
     invoke-virtual {v0, v4, v5}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 
     move-result-object v0
+
+    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
+    move-result v17
+    xor-int/lit8 v17, v17, 0x1
 
     .line 69
     invoke-virtual {v2}, Lorg/json/JSONArray;->length()I
@@ -592,8 +596,12 @@
     .line 93
     const-string v1, "max_tokens"
 
+    if-eqz v17, :normal_token_budget
+    const/16 v2, 0x100
+    goto :token_budget_ready
+    :normal_token_budget
     const/16 v2, 0x400
-
+    :token_budget_ready
     invoke-virtual {v0, v1, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
     move-result-object v0
@@ -1633,8 +1641,18 @@
 
     move-result-object p1
 
+    const-string v3, "max_tokens"
+    const/16 v4, 0x400
+    invoke-virtual {p1}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
+    move-result v3
+    const/16 v4, 0x100
+    if-gt v3, v4, :normal_request_timeout
+    const v4, 0xAFC8
+    goto :request_timeout_ready
+    :normal_request_timeout
     const v4, 0x3d090
-
+    :request_timeout_ready
+    const-string v3, "/v1/chat/completions"
     invoke-direct {p0, v3, p1, v4}, Lstudio/morrow/workspace/QwenEngine;->request(Ljava/lang/String;Ljava/lang/String;I)Lorg/json/JSONObject;
 
     move-result-object p1
