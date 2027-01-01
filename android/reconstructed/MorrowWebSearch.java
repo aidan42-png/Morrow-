@@ -30,6 +30,7 @@ public final class MorrowWebSearch {
     }
     busy = true;
     result = "{\"state\":\"working\"}";
+    final boolean recent = isFreshQuery(query);
     final String searchQuery = prepareQuery(query);
     IO.execute(() -> {
       try {
@@ -37,20 +38,20 @@ public final class MorrowWebSearch {
         String provider = "";
         for (String host : SEARX) {
           try {
-            hits = searx(host, searchQuery);
+            hits = searx(host, searchQuery, recent);
             if (hits.length() > 0) { provider = "SearXNG"; break; }
           } catch (Exception ignored) {}
         }
         if (hits.length() == 0) {
-          hits = duckDuckGo(searchQuery);
+          hits = duckDuckGo(searchQuery, recent);
           if (hits.length() > 0) provider = "DuckDuckGo";
         }
         if (hits.length() == 0) {
-          hits = bing(searchQuery);
+          hits = bing(searchQuery, recent);
           if (hits.length() > 0) provider = "Bing";
         }
         if (hits.length() == 0) {
-          hits = google(searchQuery);
+          hits = google(searchQuery, recent);
           if (hits.length() > 0) provider = "Google";
         }
         if (hits.length() == 0) throw new IOException("The public search sources did not return results. Try again later.");
@@ -62,10 +63,12 @@ public final class MorrowWebSearch {
           String title = h.optString("title", "Untitled result");
           String url = h.optString("url", "");
           String snippet = h.optString("snippet", "");
+          String date = h.optString("date", "");
           evidence.append(i+1).append(". ").append(title).append("\n");
+          if (!date.isEmpty()) evidence.append("Date: ").append(date).append("\n");
           if (!snippet.isEmpty()) evidence.append(snippet).append("\n");
           evidence.append(url).append("\n\n");
-          sources.put(new JSONObject().put("title",title).put("url",url));
+          sources.put(new JSONObject().put("title",title).put("url",url).put("date",date));
         }
         result = new JSONObject().put("state","done").put("provider",provider)
           .put("evidence",evidence.toString()).put("sources",sources).toString();
@@ -80,18 +83,25 @@ public final class MorrowWebSearch {
 
   public static String result() { return result; }
 
+  private static boolean isFreshQuery(String query) {
+    String lower = query == null ? "" : query.toLowerCase(java.util.Locale.US);
+    boolean explicitFresh = lower.matches("(?s).*\\b(today|tonight|right now|currently|latest|live|score|who won|final score|yesterday|last night|this week|recent)\\b.*");
+    boolean sports = lower.matches("(?s).*\\b(bears|nfl|nba|nhl|mlb|football|basketball|baseball|hockey|soccer|game|match|playoff|championship)\\b.*");
+    boolean sportsResult = lower.matches("(?s).*\\b(who won|winner|score|result|last game|latest game|final)\\b.*");
+    return explicitFresh || (sports && sportsResult);
+  }
+
   private static String prepareQuery(String query) {
     String q = query == null ? "" : query.trim();
+    if (!isFreshQuery(q)) return q;
     String lower = q.toLowerCase(java.util.Locale.US);
-    boolean live = lower.matches("(?s).*\\b(today|tonight|right now|currently|latest|live|score|who won|final score)\\b.*");
     boolean sports = lower.matches("(?s).*\\b(bears|nfl|nba|nhl|mlb|football|basketball|baseball|hockey|soccer|game|match|playoff|championship)\\b.*");
-    if (!live && !sports) return q;
     String date = new java.text.SimpleDateFormat("MMMM d, yyyy", java.util.Locale.US).format(new java.util.Date());
     return q + " " + date + (sports ? " latest game result final score" : " latest");
   }
 
-  private static JSONArray searx(String host, String query) throws Exception {
-    String url = host + "/search?q=" + enc(query) + "&format=json&categories=general,news&time_range=day";
+  private static JSONArray searx(String host, String query, boolean recent) throws Exception {
+    String url = host + "/search?q=" + enc(query) + "&format=json&categories=general,news" + (recent ? "&time_range=day" : "");
     JSONObject data = new JSONObject(get(url));
     JSONArray input = data.optJSONArray("results");
     JSONArray out = new JSONArray();
@@ -101,13 +111,13 @@ public final class MorrowWebSearch {
       String link = item.optString("url","");
       if (!link.startsWith("http")) continue;
       out.put(new JSONObject().put("title",item.optString("title","Search result"))
-        .put("url",link).put("snippet",item.optString("content","")));
+        .put("url",link).put("snippet",item.optString("content","")).put("date",item.optString("publishedDate","")));
     }
     return out;
   }
 
-  private static JSONArray duckDuckGo(String query) throws Exception {
-    String html = get("https://html.duckduckgo.com/html/?q=" + enc(query) + "&df=d");
+  private static JSONArray duckDuckGo(String query, boolean recent) throws Exception {
+    String html = get("https://html.duckduckgo.com/html/?q=" + enc(query) + (recent ? "&df=d" : ""));
     JSONArray out = new JSONArray();
     Pattern p = Pattern.compile("(?is)<a[^>]*class=\\\"[^\\\"]*result__a[^\\\"]*\\\"[^>]*href=\\\"([^\\\"]+)\\\"[^>]*>(.*?)</a>");
     Matcher m = p.matcher(html);
@@ -128,8 +138,8 @@ public final class MorrowWebSearch {
     return out;
   }
 
-  private static JSONArray bing(String query) throws Exception {
-    String html = get("https://www.bing.com/search?q=" + enc(query) + "&qft=+filterui:recent1");
+  private static JSONArray bing(String query, boolean recent) throws Exception {
+    String html = get("https://www.bing.com/search?q=" + enc(query) + (recent ? "&qft=+filterui:recent1" : ""));
     JSONArray out = new JSONArray();
     Pattern p = Pattern.compile("(?is)<li[^>]*class=\\\"[^\\\"]*b_algo[^\\\"]*\\\"[^>]*>(.*?)</li>");
     Matcher blocks = p.matcher(html);
@@ -145,8 +155,8 @@ public final class MorrowWebSearch {
     return out;
   }
 
-  private static JSONArray google(String query) throws Exception {
-    String html = get("https://www.google.com/search?q=" + enc(query) + "&num=10&tbs=qdr:d");
+  private static JSONArray google(String query, boolean recent) throws Exception {
+    String html = get("https://www.google.com/search?q=" + enc(query) + "&num=10" + (recent ? "&tbs=qdr:d" : ""));
     JSONArray out = new JSONArray();
     Pattern p = Pattern.compile("(?is)<a[^>]*href=\\\"(https?://[^\\\"]+)\\\"[^>]*>\\s*<h3[^>]*>(.*?)</h3>");
     Matcher m = p.matcher(html);
@@ -161,7 +171,7 @@ public final class MorrowWebSearch {
 
   private static String get(String address) throws Exception {
     HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
-    c.setRequestMethod("GET"); c.setConnectTimeout(9000); c.setReadTimeout(12000);
+    c.setRequestMethod("GET"); c.setConnectTimeout(5000); c.setReadTimeout(8000);
     c.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/121 Mobile Safari/537.36");
     c.setRequestProperty("Accept","text/html,application/json;q=0.9,*/*;q=0.8");
     int code=c.getResponseCode();
