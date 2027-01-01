@@ -592,7 +592,7 @@
     .line 93
     const-string v1, "max_tokens"
 
-    const/16 v2, 0x100
+    const/16 v2, 0x400
 
     invoke-virtual {v0, v1, v2}, Lorg/json/JSONObject;->put(Ljava/lang/String;I)Lorg/json/JSONObject;
 
