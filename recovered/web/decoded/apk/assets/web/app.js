@@ -52,7 +52,7 @@ async function nativeFallbackSearch(query){
  if(!navigator.onLine)throw Error('You’re offline. Turn Live Web off to continue with local Qwen.');
  if(!native?.searchWeb||!native?.searchWebResult)throw Error('No-key web search is unavailable in this build.');
  if(!native.searchWeb(query)){const first=JSON.parse(native.searchWebResult()||'{}');throw Error(first.error||'Web search is busy. Try again.');}
- const until=Date.now()+90000;
+ const until=Date.now()+15000;
  while(Date.now()<until){
   const r=JSON.parse(native.searchWebResult()||'{}');
   if(r.state==='done')return {evidence:r.evidence||'',web:{state:'checked',checked_at:new Date().toISOString(),provider:r.provider||'No-key web search',sources:r.sources||[]}};
@@ -270,7 +270,7 @@ async function runQwen(messages,evidence=''){
  const payload=[];
  for(const [i,m] of recent.entries())payload.push({role:m.role,text:m.text.slice(0,i===recent.length-1?3000:evidence?480:720),image:i===photoIndex?await qwenPhoto(m.image):undefined});
  if(!native.askQwen(JSON.stringify({messages:payload,evidence})))throw Error('Couldn’t start Qwen 4B. Check the model in Settings and try again.');
- const until=Date.now()+320000;
+ const until=Date.now()+(evidence?50000:320000);
  while(Date.now()<until){
   const result=JSON.parse(native.qwenResult());
   if(result.state==='done')return result.text;
