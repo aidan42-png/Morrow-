@@ -914,7 +914,7 @@
     :cond_2
     new-instance v0, Ljava/io/IOException;
 
-    const-string v1, "Free at least 3.2 GB for a fresh download, then try again."
+    const-string v1, "Free at least 5.2 GB for a fresh download, then try again."
 
     invoke-direct {v0, v1}, Ljava/io/IOException;-><init>(Ljava/lang/String;)V
 
