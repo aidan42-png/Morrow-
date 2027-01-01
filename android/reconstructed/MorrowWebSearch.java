@@ -40,14 +40,14 @@ public final class MorrowWebSearch {
     IO.execute(() -> {
       try {
         CompletionService<ProviderResult> completed = new ExecutorCompletionService<>(SEARCH);
-        int submitted = 0;
+        java.util.List<Future<ProviderResult>> pending = new java.util.ArrayList<>();
         for (final String host : SEARX) {
-          completed.submit(() -> new ProviderResult("SearXNG", searx(host, searchQuery, recent)));
-          submitted++;
+          pending.add(completed.submit(() -> new ProviderResult("SearXNG", searx(host, searchQuery, recent))));
         }
-        completed.submit(() -> new ProviderResult("DuckDuckGo", duckDuckGo(searchQuery, recent))); submitted++;
-        completed.submit(() -> new ProviderResult("Bing", bing(searchQuery, recent))); submitted++;
-        completed.submit(() -> new ProviderResult("Google", google(searchQuery, recent))); submitted++;
+        pending.add(completed.submit(() -> new ProviderResult("DuckDuckGo", duckDuckGo(searchQuery, recent))));
+        pending.add(completed.submit(() -> new ProviderResult("Bing", bing(searchQuery, recent))));
+        pending.add(completed.submit(() -> new ProviderResult("Google", google(searchQuery, recent))));
+        int submitted = pending.size();
         JSONArray hits = new JSONArray();
         String provider = "";
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(7);
@@ -64,9 +64,7 @@ public final class MorrowWebSearch {
             }
           } catch (Exception ignored) {}
         }
-        if (hits.length() == 0) {
-          for (Future<?> pending : java.util.Collections.<Future<?>>emptyList()) pending.cancel(true);
-        }
+        for (Future<ProviderResult> task : pending) if (!task.isDone()) task.cancel(true);
         if (hits.length() == 0) throw new IOException("The public search sources did not return results. Try again later.");
         StringBuilder evidence = new StringBuilder("LIVE WEB EVIDENCE from ").append(provider).append(". Retrieved for the current query; prefer these results over prior knowledge. For questions about a game played today, identify the final score and winner only if the returned results clearly confirm it. If results are stale, conflicting, incomplete, or do not confirm the final result, say that you cannot verify who won; do not guess.\n");
         JSONArray sources = new JSONArray();
@@ -193,7 +191,7 @@ public final class MorrowWebSearch {
 
   private static String get(String address) throws Exception {
     HttpURLConnection c=(HttpURLConnection)new URL(address).openConnection();
-    c.setRequestMethod("GET"); c.setConnectTimeout(5000); c.setReadTimeout(8000);
+    c.setRequestMethod("GET"); c.setConnectTimeout(2500); c.setReadTimeout(3500);
     c.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/121 Mobile Safari/537.36");
     c.setRequestProperty("Accept","text/html,application/json;q=0.9,*/*;q=0.8");
     int code=c.getResponseCode();
