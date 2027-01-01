@@ -52,7 +52,7 @@ async function nativeFallbackSearch(query){
  if(!navigator.onLine)throw Error('You’re offline. Turn Live Web off to continue with local Qwen.');
  if(!native?.searchWeb||!native?.searchWebResult)throw Error('No-key web search is unavailable in this build.');
  if(!native.searchWeb(query)){const first=JSON.parse(native.searchWebResult()||'{}');throw Error(first.error||'Web search is busy. Try again.');}
- const until=Date.now()+85000;
+ const until=Date.now()+90000;
  while(Date.now()<until){
   const r=JSON.parse(native.searchWebResult()||'{}');
   if(r.state==='done')return {evidence:r.evidence||'',web:{state:'checked',checked_at:new Date().toISOString(),provider:r.provider||'No-key web search',sources:r.sources||[]}};
