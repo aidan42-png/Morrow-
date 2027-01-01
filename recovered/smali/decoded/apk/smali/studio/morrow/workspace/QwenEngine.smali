@@ -597,7 +597,7 @@
     const-string v1, "max_tokens"
 
     if-eqz v17, :normal_token_budget
-    const/16 v2, 0x100
+    const/16 v2, 0xc0
     goto :token_budget_ready
     :normal_token_budget
     const/16 v2, 0x400
@@ -1639,9 +1639,9 @@
     const/16 v4, 0x400
     invoke-virtual {p1, v3, v4}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;I)I
     move-result v3
-    const/16 v4, 0x100
+    const/16 v4, 0xc0
     if-gt v3, v4, :normal_request_timeout
-    const v4, 0xAFC8
+    const v4, 0x6590
     goto :request_timeout_ready
     :normal_request_timeout
     const v4, 0x3d090
