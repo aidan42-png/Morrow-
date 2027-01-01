@@ -44,9 +44,6 @@
 .field private qwenEngine:Lstudio/morrow/workspace/QwenEngine;
 
 .field private qwenFiles:Lstudio/morrow/workspace/QwenFiles;
-.field private qwen9BFiles:Lstudio/morrow/workspace/Qwen9BFiles;
-
-.field private qwen9BEngine:Lstudio/morrow/workspace/Qwen9BEngine;
 
 .field private root:Landroid/widget/FrameLayout;
 
@@ -133,18 +130,6 @@
     .line 26
     iget-object p0, p0, Lstudio/morrow/workspace/MainActivity;->qwenEngine:Lstudio/morrow/workspace/QwenEngine;
 
-    return-object p0
-.end method
-
-.method static synthetic access$900(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BFiles;
-    .locals 0
-    iget-object p0, p0, Lstudio/morrow/workspace/MainActivity;->qwen9BFiles:Lstudio/morrow/workspace/Qwen9BFiles;
-    return-object p0
-.end method
-
-.method static synthetic access$1000(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BEngine;
-    .locals 0
-    iget-object p0, p0, Lstudio/morrow/workspace/MainActivity;->qwen9BEngine:Lstudio/morrow/workspace/Qwen9BEngine;
     return-object p0
 .end method
 
@@ -923,15 +908,6 @@
 
     iput-object p1, p0, Lstudio/morrow/workspace/MainActivity;->qwenEngine:Lstudio/morrow/workspace/QwenEngine;
 
-    new-instance p1, Lstudio/morrow/workspace/Qwen9BFiles;
-    invoke-direct {p1, p0}, Lstudio/morrow/workspace/Qwen9BFiles;-><init>(Landroid/content/Context;)V
-    iput-object p1, p0, Lstudio/morrow/workspace/MainActivity;->qwen9BFiles:Lstudio/morrow/workspace/Qwen9BFiles;
-
-    new-instance p1, Lstudio/morrow/workspace/Qwen9BEngine;
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity;->qwen9BFiles:Lstudio/morrow/workspace/Qwen9BFiles;
-    invoke-direct {p1, p0, v0}, Lstudio/morrow/workspace/Qwen9BEngine;-><init>(Landroid/content/Context;Lstudio/morrow/workspace/Qwen9BFiles;)V
-    iput-object p1, p0, Lstudio/morrow/workspace/MainActivity;->qwen9BEngine:Lstudio/morrow/workspace/Qwen9BEngine;
-
     .line 46
     new-instance p1, Lstudio/morrow/workspace/CloudChat;
 
@@ -1121,19 +1097,13 @@
     :cond_1
     iget-object v0, p0, Lstudio/morrow/workspace/MainActivity;->qwenEngine:Lstudio/morrow/workspace/QwenEngine;
 
-    if-eqz v0, :cond_2a
+    if-eqz v0, :cond_2
 
     iget-object v0, p0, Lstudio/morrow/workspace/MainActivity;->qwenEngine:Lstudio/morrow/workspace/QwenEngine;
 
     invoke-virtual {v0}, Lstudio/morrow/workspace/QwenEngine;->close()V
 
-    .line 195
-    :cond_2a
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity;->qwen9BEngine:Lstudio/morrow/workspace/Qwen9BEngine;
-    if-eqz v0, :cond_2b
-    invoke-virtual {v0}, Lstudio/morrow/workspace/Qwen9BEngine;->close()V
     .line 196
-    :cond_2b
     :cond_2
     iget-object v0, p0, Lstudio/morrow/workspace/MainActivity;->cloud:Lstudio/morrow/workspace/CloudPane;
 
