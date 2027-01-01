@@ -270,7 +270,7 @@ async function runQwen(messages,evidence=''){
  const payload=[];
  for(const [i,m] of recent.entries())payload.push({role:m.role,text:m.text.slice(0,i===recent.length-1?3000:evidence?480:720),image:i===photoIndex?await qwenPhoto(m.image):undefined});
  if(!native.askQwen(JSON.stringify({messages:payload,evidence})))throw Error('Couldn’t start Qwen 4B. Check the model in Settings and try again.');
- const until=Date.now()+(evidence?50000:320000);
+ const until=Date.now()+(evidence?30000:320000);
  while(Date.now()<until){
   const result=JSON.parse(native.qwenResult());
   if(result.state==='done')return result.text;
