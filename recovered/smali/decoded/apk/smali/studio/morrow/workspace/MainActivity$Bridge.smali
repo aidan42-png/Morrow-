@@ -16,7 +16,6 @@
 
 # instance fields
 .field final synthetic this$0:Lstudio/morrow/workspace/MainActivity;
-.field private lastQwen9BError:Ljava/lang/String;
 
 
 # direct methods
@@ -47,16 +46,7 @@
     .annotation runtime Landroid/webkit/JavascriptInterface;
     .end annotation
 
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$1000(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BEngine;
-    move-result-object v0
-    invoke-virtual {v0}, Lstudio/morrow/workspace/Qwen9BEngine;->busy()Z
-    move-result v0
-    if-nez v0, :qwen_busy
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$1000(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BEngine;
-    move-result-object v0
-    invoke-virtual {v0}, Lstudio/morrow/workspace/Qwen9BEngine;->stop()V
+    .line 153
     iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
 
     invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$600(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/QwenEngine;
@@ -67,10 +57,6 @@
 
     move-result p1
 
-    return p1
-
-    :qwen_busy
-    const/4 p1, 0x0
     return p1
 .end method
 
@@ -233,117 +219,6 @@
     return-object v0
 .end method
 
-
-.method public qwen9BStatus()Ljava/lang/String;
-    .locals 1
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$900(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BFiles;
-    move-result-object v0
-    invoke-virtual {v0}, Lstudio/morrow/workspace/Qwen9BFiles;->status()Ljava/lang/String;
-    move-result-object v0
-    return-object v0
-.end method
-
-.method public downloadQwen9B()V
-    .locals 2
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$900(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BFiles;
-    move-result-object v0
-    const/4 v1, 0x0
-    invoke-virtual {v0, v1}, Lstudio/morrow/workspace/Qwen9BFiles;->start(Lstudio/morrow/workspace/Qwen9BFiles$Listener;)V
-    return-void
-.end method
-
-.method public deleteQwen9B()Z
-    .locals 1
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$1000(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BEngine;
-    move-result-object v0
-    invoke-virtual {v0}, Lstudio/morrow/workspace/Qwen9BEngine;->busy()Z
-    move-result v0
-    if-nez v0, :busy
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$1000(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BEngine;
-    move-result-object v0
-    invoke-virtual {v0}, Lstudio/morrow/workspace/Qwen9BEngine;->stop()V
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$900(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BFiles;
-    move-result-object v0
-    invoke-virtual {v0}, Lstudio/morrow/workspace/Qwen9BFiles;->delete()V
-    const/4 v0, 0x1
-    return v0
-    :busy
-    const/4 v0, 0x0
-    return v0
-.end method
-
-.method public askQwen9B(Ljava/lang/String;)Z
-    .locals 2
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    :try_start_qwen9b
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$600(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/QwenEngine;
-    move-result-object v0
-    invoke-virtual {v0}, Lstudio/morrow/workspace/QwenEngine;->busy()Z
-    move-result v0
-    if-nez v0, :qwen9b_busy
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$600(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/QwenEngine;
-    move-result-object v0
-    invoke-virtual {v0}, Lstudio/morrow/workspace/QwenEngine;->stop()V
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$1000(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BEngine;
-    move-result-object v0
-    invoke-virtual {v0, p1}, Lstudio/morrow/workspace/Qwen9BEngine;->ask(Ljava/lang/String;)Z
-    move-result p1
-    const-string v0, ""
-    iput-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->lastQwen9BError:Ljava/lang/String;
-    return p1
-    :try_end_qwen9b
-    .catch Ljava/lang/Throwable; {:try_start_qwen9b .. :try_end_qwen9b} :catch_qwen9b
-    :catch_qwen9b
-    move-exception v0
-    invoke-virtual {v0}, Ljava/lang/Throwable;->toString()Ljava/lang/String;
-    move-result-object v1
-    iput-object v1, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->lastQwen9BError:Ljava/lang/String;
-    const/4 p1, 0x0
-    return p1
-    :qwen9b_busy
-    const/4 p1, 0x0
-    return p1
-.end method
-
-.method public qwen9BLastError()Ljava/lang/String;
-    .locals 1
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->lastQwen9BError:Ljava/lang/String;
-    if-nez v0, :ready_qwen9b_error
-    const-string v0, ""
-    :ready_qwen9b_error
-    return-object v0
-.end method
-
-.method public qwen9BResult()Ljava/lang/String;
-    .locals 1
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/MainActivity;->access$1000(Lstudio/morrow/workspace/MainActivity;)Lstudio/morrow/workspace/Qwen9BEngine;
-    move-result-object v0
-    invoke-virtual {v0}, Lstudio/morrow/workspace/Qwen9BEngine;->result()Ljava/lang/String;
-    move-result-object v0
-    return-object v0
-.end method
-
-
 .method public searchWeb(Ljava/lang/String;)Z
     .locals 1
     .annotation runtime Landroid/webkit/JavascriptInterface;
@@ -390,41 +265,4 @@
     invoke-virtual {v0}, Lstudio/morrow/workspace/CloudChat;->warm()V
 
     return-void
-.end method
-
-
-.method public perplexityConnect()V
-    .locals 1
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    iget-object v0, p0, Lstudio/morrow/workspace/MainActivity$Bridge;->this$0:Lstudio/morrow/workspace/MainActivity;
-    invoke-static {v0}, Lstudio/morrow/workspace/PerplexityComputer;->connect(Landroid/app/Activity;)V
-    return-void
-.end method
-
-.method public perplexitySearch(Ljava/lang/String;)Z
-    .locals 0
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    invoke-static {p1}, Lstudio/morrow/workspace/PerplexityComputer;->search(Ljava/lang/String;)Z
-    move-result p1
-    return p1
-.end method
-
-.method public perplexityResult()Ljava/lang/String;
-    .locals 1
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    invoke-static {}, Lstudio/morrow/workspace/PerplexityComputer;->result()Ljava/lang/String;
-    move-result-object v0
-    return-object v0
-.end method
-
-.method public perplexityStatus()Ljava/lang/String;
-    .locals 1
-    .annotation runtime Landroid/webkit/JavascriptInterface;
-    .end annotation
-    invoke-static {}, Lstudio/morrow/workspace/PerplexityComputer;->status()Ljava/lang/String;
-    move-result-object v0
-    return-object v0
 .end method
