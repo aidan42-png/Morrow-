@@ -7,12 +7,17 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.CompletionService;
+import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Keyless public-web search for on-device Qwen research. */
 public final class MorrowWebSearch {
   private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+  private static final ExecutorService SEARCH = Executors.newFixedThreadPool(6);
   private static volatile boolean busy = false;
   private static volatile String result = "{\"state\":\"idle\"}";
   private static final String[] SEARX = {
@@ -34,25 +39,33 @@ public final class MorrowWebSearch {
     final String searchQuery = prepareQuery(query);
     IO.execute(() -> {
       try {
+        CompletionService<ProviderResult> completed = new ExecutorCompletionService<>(SEARCH);
+        int submitted = 0;
+        for (final String host : SEARX) {
+          completed.submit(() -> new ProviderResult("SearXNG", searx(host, searchQuery, recent)));
+          submitted++;
+        }
+        completed.submit(() -> new ProviderResult("DuckDuckGo", duckDuckGo(searchQuery, recent))); submitted++;
+        completed.submit(() -> new ProviderResult("Bing", bing(searchQuery, recent))); submitted++;
+        completed.submit(() -> new ProviderResult("Google", google(searchQuery, recent))); submitted++;
         JSONArray hits = new JSONArray();
         String provider = "";
-        for (String host : SEARX) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(7);
+        for (int i=0; i<submitted && System.nanoTime()<deadline; i++) {
+          Future<ProviderResult> future = completed.poll(
+            Math.max(1, deadline-System.nanoTime()), TimeUnit.NANOSECONDS);
+          if (future == null) break;
           try {
-            hits = searx(host, searchQuery, recent);
-            if (hits.length() > 0) { provider = "SearXNG"; break; }
+            ProviderResult candidate = future.get();
+            if (candidate.hits.length() > 0) {
+              hits = candidate.hits;
+              provider = candidate.provider;
+              break;
+            }
           } catch (Exception ignored) {}
         }
         if (hits.length() == 0) {
-          hits = duckDuckGo(searchQuery, recent);
-          if (hits.length() > 0) provider = "DuckDuckGo";
-        }
-        if (hits.length() == 0) {
-          hits = bing(searchQuery, recent);
-          if (hits.length() > 0) provider = "Bing";
-        }
-        if (hits.length() == 0) {
-          hits = google(searchQuery, recent);
-          if (hits.length() > 0) provider = "Google";
+          for (Future<?> pending : java.util.Collections.<Future<?>>emptyList()) pending.cancel(true);
         }
         if (hits.length() == 0) throw new IOException("The public search sources did not return results. Try again later.");
         StringBuilder evidence = new StringBuilder("LIVE WEB EVIDENCE from ").append(provider).append(". Retrieved for the current query; prefer these results over prior knowledge. For questions about a game played today, identify the final score and winner only if the returned results clearly confirm it. If results are stale, conflicting, incomplete, or do not confirm the final result, say that you cannot verify who won; do not guess.\n");
@@ -79,6 +92,15 @@ public final class MorrowWebSearch {
       } finally { busy = false; }
     });
     return true;
+  }
+
+  private static final class ProviderResult {
+    final String provider;
+    final JSONArray hits;
+    ProviderResult(String provider, JSONArray hits) {
+      this.provider = provider;
+      this.hits = hits == null ? new JSONArray() : hits;
+    }
   }
 
   public static String result() { return result; }
